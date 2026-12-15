@@ -19,6 +19,7 @@
       "keyCommands": "esc or ctrl+shift+p",
       "commands": "commands",
       "themeButton": "Change theme",
+      "interfaceLanguage": "Interface language",
       "offline": "Offline"
     }
   },

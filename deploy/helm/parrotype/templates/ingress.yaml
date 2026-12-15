@@ -1,0 +1,42 @@
+{{- if .Values.ingress.enabled }}
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ include "parrotype.fullname" . }}
+  labels:
+    {{- include "parrotype.labels" . | nindent 4 }}
+  {{- with .Values.ingress.annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  {{- if .Values.ingress.className }}
+  ingressClassName: {{ .Values.ingress.className }}
+  {{- end }}
+  {{- if .Values.ingress.tls }}
+  tls:
+    {{- toYaml .Values.ingress.tls | nindent 4 }}
+  {{- end }}
+  rules:
+    {{- range .Values.ingress.hosts }}
+    - host: {{ .host | quote }}
+      http:
+        paths:
+          # The API is called directly, not through the web container: /api/... keeps its path, and the race socket
+          # (/api/races/ws) is upgraded by the Ingress controller.
+          - path: /api
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ include "parrotype.apiName" $ }}
+                port:
+                  name: http
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ include "parrotype.webName" $ }}
+                port:
+                  name: http
+    {{- end }}
+{{- end }}

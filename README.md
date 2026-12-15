@@ -109,6 +109,10 @@ docker compose up -d --build
 
 The app is served at http://localhost:8080. Only the web container is exposed. It serves the built app and proxies `/api` to the API.
 
+### Kubernetes
+
+`deploy/helm/parrotype` is a Helm chart for the API, the web app, an optional PostgreSQL and an Ingress that serves them from one host. It needs an Ingress controller and two images pushed to a registry. See [deploy/helm/parrotype/README.md](deploy/helm/parrotype/README.md).
+
 ## Security notes
 
 - Sessions are HS256 JWTs in an httpOnly, SameSite=Lax cookie (`Secure` in production). Tokens are verified on every request and carry only the user id, name and a token version. Logging out bumps the version, which revokes every token issued before.

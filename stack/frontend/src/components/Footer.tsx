@@ -1,7 +1,7 @@
-import { Palette, WifiOff } from 'lucide-react';
+import { Languages, Palette, WifiOff } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { resolveTheme } from '@/themes/themes';
-import { useSettings } from '@/store/settings';
+import { UI_LANGUAGES, useSettings, type UiLanguage } from '@/store/settings';
 import { useUi } from '@/store/ui';
 import { Kbd } from './Kbd';
 import { useOnline } from './useOnline';
@@ -20,6 +20,8 @@ export function Footer() {
   const { t } = useTranslation();
   const theme = useSettings((s) => s.theme);
   const customTheme = useSettings((s) => s.customTheme);
+  const uiLanguage = useSettings((s) => s.uiLanguage);
+  const setSetting = useSettings((s) => s.set);
   const openCommandLine = useUi((s) => s.openCommandLine);
   const online = useOnline();
 
@@ -42,6 +44,24 @@ export function Footer() {
             {t('common:footer.offline')}
           </span>
         )}
+        <label
+          title={t('common:footer.interfaceLanguage')}
+          className="flex items-center gap-1.5 rounded-[6px] px-2 py-1 transition-colors hover:text-text"
+        >
+          <Languages size={16} aria-hidden="true" />
+          <select
+            aria-label={t('common:footer.interfaceLanguage')}
+            value={uiLanguage}
+            onChange={(e) => setSetting('uiLanguage', e.target.value as UiLanguage)}
+            className="cursor-pointer bg-transparent text-inherit outline-none"
+          >
+            {UI_LANGUAGES.map((l) => (
+              <option key={l} value={l}>
+                {t(`settings:languages.${l}`)}
+              </option>
+            ))}
+          </select>
+        </label>
         <button
           type="button"
           title={t('common:footer.themeButton')}

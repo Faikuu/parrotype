@@ -1,0 +1,13 @@
+apiVersion: v2
+name: parrotype
+description: ParroType typing test. API (NestJS), web app (nginx) and PostgreSQL, behind one Ingress.
+type: application
+# Chart version: bump when the chart changes. appVersion: the ParroType release the images are built from.
+version: 0.1.0
+appVersion: "2.0.0"
+keywords:
+  - typing
+  - parrotype
+home: https://github.com/Faikuu/parrotype
+sources:
+  - https://github.com/Faikuu/parrotype

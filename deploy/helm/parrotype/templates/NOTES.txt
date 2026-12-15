@@ -1,0 +1,36 @@
+ParroType {{ .Chart.AppVersion }} is deployed as release "{{ .Release.Name }}" in namespace "{{ .Release.Namespace }}".
+
+Public address: {{ include "parrotype.appUrl" . }}
+{{- if not .Values.ingress.enabled }}
+
+WARNING: no Ingress is enabled, so nothing routes traffic to the app. The web app calls /api on its own address,
+and only the Ingress sends /api to the API. Enable it, for example:
+
+  helm upgrade {{ .Release.Name }} ./deploy/helm/parrotype -n {{ .Release.Namespace }} --reuse-values \
+    --set ingress.enabled=true --set ingress.className=<your-ingress-class> \
+    --set 'ingress.hosts[0].host=parrotype.example.com'
+{{- end }}
+
+{{- if .Values.secrets.existingSecret }}
+
+Secrets come from the existing Secret "{{ .Values.secrets.existingSecret }}".
+{{- else }}
+
+Generated secrets are kept in Secret "{{ include "parrotype.secretName" . }}". They are reused on upgrades.
+Back this Secret up: losing the TOTP key makes two-factor sign-in unusable for every user.
+{{- end }}
+
+{{- if not .Values.postgresql.enabled }}
+
+The bundled PostgreSQL is disabled. The API connects to the database in DATABASE_URL.
+{{- end }}
+
+{{- if eq .Values.config.mailTransport "console" }}
+
+Account emails are NOT delivered (mailTransport=console). Set config.mailTransport=smtp and an SMTP_URL to send them.
+{{- end }}
+
+Check the rollout:
+
+  kubectl -n {{ .Release.Namespace }} rollout status deploy/{{ include "parrotype.apiName" . }}
+  helm test {{ .Release.Name }} -n {{ .Release.Namespace }}

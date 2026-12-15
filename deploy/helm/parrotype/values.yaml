@@ -1,0 +1,139 @@
+# Default values for the ParroType chart.
+#
+# Quick start (one command, with a bundled PostgreSQL and generated secrets):
+#   helm install parrotype ./deploy/helm/parrotype -n parrotype --create-namespace \
+#     --set api.image.repository=<registry>/parrotype-api --set web.image.repository=<registry>/parrotype-web \
+#     --set appUrl=https://parrotype.example.com --set ingress.enabled=true --set ingress.hosts[0].host=parrotype.example.com
+#
+# Secrets are generated on the first install and kept on upgrades (see templates/secret.yaml). To manage them yourself,
+# set secrets.existingSecret to a Secret with the keys listed in the README.
+
+nameOverride: ""
+fullnameOverride: ""
+
+# Public address of the web app, used for the links in account emails and as the CORS origin. Example:
+# https://parrotype.example.com. Leave empty to derive it from the first ingress host (https when TLS is configured).
+appUrl: ""
+
+# Values that are not secret, passed to the API as environment variables.
+config:
+  # console (default): nothing is delivered, the log has no links. Use smtp in production.
+  mailTransport: console
+  # Required with mailTransport=smtp, for example smtp://user:password@mail.example.com:587 (smtps:// for port 465).
+  # Stored in the Secret, not in the ConfigMap. Set it here or, better, put SMTP_URL in secrets.existingSecret.
+  smtpUrl: ""
+  mailFrom: "ParroType <no-reply@localhost>"
+
+secrets:
+  # Name of an existing Secret to use instead of the generated one. Required keys:
+  #   JWT_SECRET            at least 32 characters
+  #   TOTP_ENCRYPTION_KEY   at least 32 characters, different from JWT_SECRET
+  #   DATABASE_URL          postgresql://user:password@host:5432/db (URL-encode the password)
+  #   POSTGRES_PASSWORD     only when postgresql.enabled=true (must match the password in DATABASE_URL)
+  #   SMTP_URL              only when config.mailTransport=smtp (optional key otherwise)
+  existingSecret: ""
+
+api:
+  image:
+    # Build and push the images first (see the README). The repository has no default, so set it.
+    repository: ""
+    # Defaults to the chart's appVersion.
+    tag: ""
+    pullPolicy: IfNotPresent
+  replicas: 1
+  port: 3000
+  # Number of reverse proxies in front of the API. The Ingress is one, so the rate limiter keys on the client address
+  # from X-Forwarded-For. Keep 1 when the chart's Ingress is used.
+  trustProxy: 1
+  # Lets the API run migrations at startup on a cold database. Migrations run in the API container
+  # (`prisma migrate deploy`), so keep replicas at 1 for the first start or use a rolling update.
+  startupProbe:
+    failureThreshold: 60
+    periodSeconds: 5
+  resources:
+    requests:
+      cpu: 50m
+      memory: 192Mi
+    limits:
+      memory: 512Mi
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+  podAnnotations: {}
+  extraEnv: []
+
+web:
+  image:
+    repository: ""
+    tag: ""
+    pullPolicy: IfNotPresent
+  replicas: 1
+  port: 80
+  resources:
+    requests:
+      cpu: 10m
+      memory: 16Mi
+    limits:
+      memory: 128Mi
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+  podAnnotations: {}
+
+# PostgreSQL. enabled=true runs a single-replica PostgreSQL StatefulSet in the cluster with a persistent volume.
+# For a managed database set enabled=false and put its URL in secrets.existingSecret (DATABASE_URL), or set
+# externalDatabaseUrl here (the chart then creates the Secret for you). Only PostgreSQL is supported by this chart.
+postgresql:
+  enabled: true
+  image:
+    repository: postgres
+    tag: 16-alpine
+    pullPolicy: IfNotPresent
+  database: parrotype
+  username: parrotype
+  persistence:
+    enabled: true
+    size: 5Gi
+    # Empty uses the cluster default storage class.
+    storageClass: ""
+    accessModes:
+      - ReadWriteOnce
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      memory: 512Mi
+
+# Used only when postgresql.enabled=false and secrets.existingSecret is empty, for example:
+# postgresql://parrotype:<password>@db.example.internal:5432/parrotype
+externalDatabaseUrl: ""
+
+ingress:
+  # Routes /api to the API and everything else to the web app, so both are served from one host.
+  enabled: false
+  className: ""
+  annotations: {}
+  hosts:
+    - host: parrotype.example.com
+  # TLS: set to a list of {secretName, hosts} when the certificate secret exists (for example from cert-manager).
+  tls: []
+
+serviceAccount:
+  create: true
+  name: ""
+  annotations: {}
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 1000
+  runAsGroup: 1000
+  fsGroup: 1000
+  seccompProfile:
+    type: RuntimeDefault
+
+containerSecurityContext:
+  allowPrivilegeEscalation: false
+  capabilities:
+    drop:
+      - ALL

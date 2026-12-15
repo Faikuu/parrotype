@@ -19,6 +19,7 @@
       "keyCommands": "esc lub ctrl+shift+p",
       "commands": "polecenia",
       "themeButton": "Zmień motyw",
+      "interfaceLanguage": "Język interfejsu",
       "offline": "Offline"
     }
   },

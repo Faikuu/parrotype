@@ -1,0 +1,19 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "parrotype.fullname" . }}-config
+  labels:
+    {{- include "parrotype.labels" . | nindent 4 }}
+data:
+  DATABASE_PROVIDER: postgresql
+  NODE_ENV: production
+  PORT: {{ .Values.api.port | quote }}
+  APP_URL: {{ include "parrotype.appUrl" . | quote }}
+  CORS_ORIGINS: {{ include "parrotype.appUrl" . | quote }}
+  # Behind TLS the cookies must be Secure. Derived from the public address, so http:// installs still work.
+  COOKIE_SECURE: {{ ternary "true" "false" (hasPrefix "https://" (include "parrotype.appUrl" .)) | quote }}
+  TRUST_PROXY: {{ .Values.api.trustProxy | quote }}
+  MAIL_TRANSPORT: {{ .Values.config.mailTransport | quote }}
+  MAIL_FROM: {{ .Values.config.mailFrom | quote }}
+  PRISMA_HIDE_UPDATE_MESSAGE: "1"
+  CHECKPOINT_DISABLE: "1"

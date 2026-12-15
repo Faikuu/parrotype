@@ -11,6 +11,8 @@ export type CaretStyle = 'line' | 'block' | 'underline' | 'off';
 export type LiveStats = 'wpm' | 'acc' | 'both' | 'off';
 export type QuickRestart = 'tab' | 'esc' | 'off';
 export type UiLanguage = 'en' | 'pl' | 'de' | 'es';
+/** Every interface language the app ships translations for, in the order the footer lists them. */
+export const UI_LANGUAGES: readonly UiLanguage[] = ['en', 'pl', 'de', 'es'];
 export type PaceCaret = 'off' | 'pb' | 'average' | 'custom';
 export type SoundProfile = 'off' | 'click' | 'soft' | 'typewriter';
 /** Funboxes change the words or how they are shown. Their tests are not saved. */
@@ -140,7 +142,7 @@ const ALLOWED: Partial<Record<keyof SettingsData, readonly unknown[]>> = {
   caretStyle: ['line', 'block', 'underline', 'off'],
   liveStats: ['wpm', 'acc', 'both', 'off'],
   quickRestart: ['tab', 'esc', 'off'],
-  uiLanguage: ['en', 'pl', 'de', 'es'],
+  uiLanguage: UI_LANGUAGES,
   paceCaret: ['off', 'pb', 'average', 'custom'],
   sound: ['off', 'click', 'soft', 'typewriter'],
   layout: LAYOUT_IDS,
