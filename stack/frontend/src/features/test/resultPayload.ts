@@ -52,7 +52,13 @@ export function buildReplay(state: EngineState): Replay | null {
  * The body of POST /api/results for a finished test. Code snippets are English text, so a code result is
  * always sent as language 'en' (the server accepts no other language for code).
  */
-export function toResultInput(cfg: TestConfig, r: TestResult, date: string, replay: Replay | null): ResultInput {
+export function toResultInput(
+  cfg: TestConfig,
+  r: TestResult,
+  date: string,
+  replay: Replay | null,
+  extra: { warmup?: boolean } = {},
+): ResultInput {
   const daily = cfg.mode === 'daily';
   return {
     mode: cfg.mode,
@@ -68,5 +74,7 @@ export function toResultInput(cfg: TestConfig, r: TestResult, date: string, repl
     punctuation: daily ? true : cfg.punctuation,
     numbers: daily ? false : cfg.numbers,
     ...(replay ? { replay } : {}),
+    // A warm-up's final test: the server records the day only when this result is saved and verified (2.6).
+    ...(extra.warmup ? { warmup: true } : {}),
   };
 }

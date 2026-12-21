@@ -40,6 +40,10 @@ export type ResultInput = {
   numbers: boolean;
   /** The keystroke replay. Required for event results; the server verifies it. */
   replay?: Replay;
+  /** The final test of a warm-up (2.6): the day is recorded only when this result is verified. */
+  warmup?: boolean;
+  /** The challenge this run takes (2.6). 10 characters. */
+  challengeId?: string;
 };
 
 /** The keystroke replay a result is verified with (src/results/results.schemas.ts). */

@@ -12,6 +12,9 @@ import {
 import { useQueryClient } from '@tanstack/react-query';
 import { useShallow } from 'zustand/react/shallow';
 import { useAuth } from '@/features/auth/useAuth';
+import { WARMUP_WORDS } from '@/features/warmup/warmupPlan';
+import { useWarmupLocal } from '@/features/warmup/warmupLocal';
+import { useWarmupRun } from '@/features/warmup/warmupRun';
 import type { QueryClient } from '@tanstack/react-query';
 import { ApiError, quotesApi, resultsApi } from '@/lib/api';
 import type { Quote, Summary } from '@/lib/api/types';
@@ -208,6 +211,8 @@ export function useTypingTest(): TypingTest {
   const runRef = useRef(0);
   // The funboxes of the current run: their words are transformed when the run's words are made, and a funboxed run is not saved.
   const runFunboxRef = useRef<FunboxId[]>([]);
+  // Whether the current run is a warm-up's final test (2.6): its save carries warmup: true.
+  const warmupRunRef = useRef(false);
   const initialWordsRef = useRef<string[]>([]);
   const tabAtRef = useRef(0);
   const composingRef = useRef(false);
@@ -225,7 +230,11 @@ export function useTypingTest(): TypingTest {
 
   // Regenerate the test whenever the config or the restart token changes.
   useLayoutEffect(() => {
-    const cfg = selectTestConfig(useSettings.getState());
+    // The words of a warm-up the user started on its page (2.6): a words test of WARMUP_WORDS, taken once.
+    const planWords = useWarmupRun.getState().take();
+    const settingsCfg = selectTestConfig(useSettings.getState());
+    const cfg = planWords ? { ...settingsCfg, mode: 'words' as const, words: WARMUP_WORDS } : settingsCfg;
+    warmupRunRef.current = planWords !== null;
     const ghostsOn = useSettings.getState().ghost;
     runRef.current += 1;
     setSaveState({ status: 'idle' });
@@ -243,6 +252,8 @@ export function useTypingTest(): TypingTest {
         words = sel.words;
         extras = { code: { breaks: sel.breaks, indent: sel.indent } };
         setSnippetTitle(sel.snippet.title);
+      } else if (planWords) {
+        words = planWords;
       } else {
         const weakKeys = cfg.mode === 'weak' ? weakLetters(useKeyStats.getState().byLanguage[cfg.language], cfg.language) : [];
         words = applyFunboxWords(wordsForConfig(cfg, Math.random, { weakKeys, now }), runFunboxRef.current);
@@ -370,12 +381,14 @@ export function useTypingTest(): TypingTest {
       return;
     }
     if (!user) {
+      // A guest's warm-up day is kept on this device only (labelled as not saved on the warm-up page).
+      if (warmupRunRef.current) useWarmupLocal.getState().record(utcDateString());
       setSaveState({ status: 'anonymous' });
       return;
     }
     setSaveState({ status: 'saving' });
     // The replay is what the server re-runs to verify the stats. Null past its caps: the result is saved unverified.
-    const input = toResultInput(cfg, result, runDate, buildReplay(state));
+    const input = toResultInput(cfg, result, runDate, buildReplay(state), { warmup: warmupRunRef.current });
     resultsApi.submit(input).then(
       (saved) => {
         if (runRef.current !== run) return;
