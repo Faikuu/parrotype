@@ -36,3 +36,5 @@ lerna-debug.log*
 .env
 /.vscode
 /.docker
+# Local agent workspaces and generator scratch (not part of the product)
+/.superpowers/
