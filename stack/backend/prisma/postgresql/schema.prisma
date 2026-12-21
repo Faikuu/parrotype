@@ -312,6 +312,10 @@ model Season {
   id        Int            @id @default(autoincrement())
   slug      String         @unique
   name      String
+  /// The board the season ranks: the same mode, sub-option and language as the leaderboard (2.6).
+  mode      String         @default("time")
+  mode2     String         @default("60")
+  language  String         @default("en")
   startsAt  DateTime
   /// Null while scheduled or while an open-ended active season runs until someone ends it.
   endsAt    DateTime?

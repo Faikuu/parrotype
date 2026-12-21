@@ -1,0 +1,5 @@
+-- AlterTable
+ALTER TABLE "Season" ADD COLUMN     "language" TEXT NOT NULL DEFAULT 'en',
+ADD COLUMN     "mode" TEXT NOT NULL DEFAULT 'time',
+ADD COLUMN     "mode2" TEXT NOT NULL DEFAULT '60';
+
