@@ -13,6 +13,7 @@ import { PermissionsModule } from './permissions/permissions.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { SettingsModule } from './settings/settings.module';
 import { SeasonsModule } from './seasons/seasons.module';
+import { ChallengesModule } from './challenges/challenges.module';
 import { RacesModule } from './races/races.module';
 import { QuotesModule } from './quotes/quotes.module';
 import { ResultsModule } from './results/results.module';
@@ -34,6 +35,7 @@ import { UsersModule } from './users/users.module';
     AdminModule,
     SettingsModule,
     SeasonsModule,
+    ChallengesModule,
     RacesModule,
     NotificationsModule,
     AnnouncementsModule,
