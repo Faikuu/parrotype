@@ -123,7 +123,7 @@ export function ConfigBar() {
       ));
       break;
     case 'custom':
-      sub = <Opt onPick={openCustomText} keepFocus>{t('test:edit')}</Opt>;
+      sub = <Opt onPick={openCustomText} keepFocus>{t('test:pasteText')}</Opt>;
       break;
     case 'zen':
       sub = null;

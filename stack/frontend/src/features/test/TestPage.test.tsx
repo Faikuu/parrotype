@@ -71,6 +71,20 @@ describe('TestPage', () => {
     expect(document.querySelector('.test-caret')).not.toBeNull();
   });
 
+  it('offers Paste text in custom mode and makes no network call while a custom test is typed', async () => {
+    const user = userEvent.setup();
+    renderPage();
+    act(() => useSettings.setState({ mode: 'custom', customText: 'parrot echoes words' }));
+    expect(screen.getByRole('button', { name: 'Paste text' })).toBeInTheDocument();
+
+    const fetchMock = globalThis.fetch as unknown as ReturnType<typeof vi.fn>;
+    await act(async () => {});
+    fetchMock.mockClear();
+    await user.click(screen.getByRole('textbox', { name: 'Typing input' }));
+    await user.keyboard('parr');
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it('shows the focus hint when the input is not focused', () => {
     renderPage();
     const input = screen.getByRole('textbox', { name: 'Typing input' });

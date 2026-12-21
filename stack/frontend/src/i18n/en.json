@@ -172,6 +172,7 @@
     "logout": "Log out",
     "customTextTitle": "Custom text",
     "customTextDescription": "Paste or type the text you want to practise. The mode switches to custom.",
+    "customTextPrivacy": "Pasted text stays on this device. It is never sent to the server.",
     "customTextLabel": "Text",
     "customTextPlaceholder": "Paste or type your text here",
     "customTextEmpty": "Add some text first.",

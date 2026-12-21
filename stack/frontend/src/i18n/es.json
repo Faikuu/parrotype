@@ -172,6 +172,7 @@
     "logout": "Cerrar sesión",
     "customTextTitle": "Texto personalizado",
     "customTextDescription": "Pega o escribe el texto que quieres practicar. El modo cambia a personalizado.",
+    "customTextPrivacy": "El texto pegado se queda en este dispositivo. Nunca se envía al servidor.",
     "customTextLabel": "Texto",
     "customTextPlaceholder": "Pega o escribe tu texto aquí",
     "customTextEmpty": "Primero añade algo de texto.",

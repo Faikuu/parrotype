@@ -178,6 +178,7 @@
     "logout": "Wyloguj się",
     "customTextTitle": "Własny tekst",
     "customTextDescription": "Wklej lub wpisz tekst do ćwiczenia. Tryb zmieni się na własny.",
+    "customTextPrivacy": "Wklejony tekst zostaje na tym urządzeniu. Nigdy nie jest wysyłany na serwer.",
     "customTextLabel": "Tekst",
     "customTextPlaceholder": "Wklej lub wpisz tutaj tekst",
     "customTextEmpty": "Najpierw wpisz jakiś tekst.",

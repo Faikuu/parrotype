@@ -172,6 +172,7 @@
     "logout": "Abmelden",
     "customTextTitle": "Eigener Text",
     "customTextDescription": "Füge den Text ein oder tippe ihn, den du üben willst. Der Modus wechselt zu „Eigener Text“.",
+    "customTextPrivacy": "Eingefügter Text bleibt auf diesem Gerät. Er wird nie an den Server gesendet.",
     "customTextLabel": "Text",
     "customTextPlaceholder": "Text hier einfügen oder eintippen",
     "customTextEmpty": "Füge zuerst einen Text hinzu.",

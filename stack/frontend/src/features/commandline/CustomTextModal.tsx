@@ -34,6 +34,7 @@ function CustomTextForm() {
     <Modal open onClose={close} title={t('commands:customTextTitle')}>
       <form onSubmit={onSubmit} className="flex flex-col gap-3">
         <p className="text-[0.9rem] text-sub">{t('commands:customTextDescription')}</p>
+        <p className="text-[0.9rem] text-sub">{t('commands:customTextPrivacy')}</p>
         <label htmlFor="custom-text" className="text-[0.9rem] text-sub">
           {t('commands:customTextLabel')}
         </label>
