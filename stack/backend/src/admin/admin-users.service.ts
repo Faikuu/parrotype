@@ -6,6 +6,8 @@ import {
 } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import { USERNAME_REGEX } from '../auth/auth.schemas';
+import { PasswordResetService } from '../auth/password-reset.service';
+import type { MailLanguage } from '../mail/locale';
 import type { AuthUser } from '../auth/jwt-auth.guard';
 import { UserEvents } from '../common/user-events';
 import { pageArgs, toPage, type Page } from '../common/pagination';
@@ -147,6 +149,7 @@ export class AdminUsersService {
     private readonly prisma: PrismaService,
     private readonly permissions: PermissionsService,
     private readonly userEvents: UserEvents,
+    private readonly passwordReset: PasswordResetService,
   ) {}
 
   async list(query: UserListQuery): Promise<Page<AdminUserRow>> {
@@ -236,6 +239,70 @@ export class AdminUsersService {
       reportsReceived: received.map(toReportRef),
       reportsMade: made.map(toReportRef),
     };
+  }
+
+  /**
+   * A partial edit (2.6): name, email and verification status. Each change is audited in one transaction. The
+   * subset rule applies to every change. A new email is lowercased; one another account uses is refused (409).
+   */
+  async update(
+    actor: AuthUser,
+    id: number,
+    changes: { name?: string; email?: string; emailVerified?: boolean },
+  ): Promise<AdminUserRow> {
+    await this.findUser(id);
+    await this.permissions.assertCanActOn(actor.id, id);
+    if (changes.name !== undefined) await this.rename(actor, id, changes.name);
+    if (changes.email !== undefined) await this.changeEmail(actor, id, changes.email);
+    if (changes.emailVerified !== undefined) await this.setVerified(actor, id, changes.emailVerified);
+    return this.rowOf(id);
+  }
+
+  private async changeEmail(actor: AuthUser, id: number, email: string): Promise<void> {
+    await this.prisma.writeTx(async (tx) => {
+      const current = await tx.user.findUnique({ where: { id }, select: { email: true } });
+      if (!current) throw new NotFoundException(NOT_FOUND_USER_ID);
+      if (current.email === email) return;
+      const clash = await tx.user.findFirst({ where: { email, NOT: { id } }, select: { id: true } });
+      if (clash) throw new ConflictException('That email is already in use');
+      try {
+        await tx.user.update({ where: { id }, data: { email, emailVerifiedAt: null } });
+      } catch (err) {
+        if (prismaCode(err) === 'P2002') throw new ConflictException('That email is already in use');
+        throw err;
+      }
+      await tx.adminAction.create({
+        data: { adminId: actor.id, action: 'user_email', target: `user:${id}`, note: JSON.stringify({ from: current.email, to: email }) },
+      });
+    });
+  }
+
+  private async setVerified(actor: AuthUser, id: number, verified: boolean): Promise<void> {
+    await this.prisma.writeTx(async (tx) => {
+      const current = await tx.user.findUnique({ where: { id }, select: { emailVerifiedAt: true } });
+      if (!current) throw new NotFoundException(NOT_FOUND_USER_ID);
+      if ((current.emailVerifiedAt !== null) === verified) return;
+      await tx.user.update({ where: { id }, data: { emailVerifiedAt: verified ? new Date() : null } });
+      await tx.adminAction.create({
+        data: { adminId: actor.id, action: 'user_verify', target: `user:${id}`, note: JSON.stringify({ verified }) },
+      });
+    });
+  }
+
+  /** Sends the user a fresh reset link (2.6). Replaces any unused link; refused for an unknown or banned user. */
+  async sendReset(actor: AuthUser, id: number, lang: MailLanguage): Promise<{ ok: true }> {
+    await this.findUser(id);
+    await this.permissions.assertCanActOn(actor.id, id);
+    const link = await this.prisma.writeTx(async (tx) => {
+      const prepared = await this.passwordReset.prepareAdminLink(tx, id);
+      if (!prepared) throw new BadRequestException('This account cannot receive a reset link');
+      await tx.adminAction.create({
+        data: { adminId: actor.id, action: 'user_send_reset', target: `user:${id}`, note: null },
+      });
+      return prepared;
+    });
+    this.passwordReset.deliverLink(link, lang);
+    return { ok: true };
   }
 
   /** Renames a user. The JWT carries the name, so the tokenVersion bump ends every session of theirs. */

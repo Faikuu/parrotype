@@ -63,6 +63,17 @@ export const userRenameSchema = z.object({
     .regex(USERNAME_REGEX, 'name must be 3-20 characters: letters, digits or underscore'),
 });
 
+/** A partial edit of a user (2.6): any of name, email and verification status; at least one is required. */
+export const userUpdateSchema = z
+  .object({
+    name: z.string().regex(USERNAME_REGEX, 'name must be 3-20 characters: letters, digits or underscore').optional(),
+    email: z.string().trim().toLowerCase().email().max(254).optional(),
+    emailVerified: z.boolean().optional(),
+  })
+  .strict()
+  .refine((v) => Object.keys(v).length > 0, { message: 'Nothing to change' });
+export type UserUpdateInput = z.infer<typeof userUpdateSchema>;
+
 export const userGroupsSchema = z.object({
   groupIds: z.array(z.number().int().positive()).max(100),
 });

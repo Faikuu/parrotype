@@ -5,6 +5,17 @@ import { PrismaService } from '../prisma/prisma.service';
 import type { PermissionsService } from '../permissions/permissions.service';
 import { AuthService } from './auth.service';
 
+// The login path reads configuration for the ticket and cookie. Give the spec fixed test values, so it does
+// not depend on whatever environment the shell happens to have.
+jest.mock('../config/env', () => ({
+  getEnv: () => ({
+    JWT_SECRET: 'unit-test-jwt-secret-value-0123456789',
+    TOTP_ENCRYPTION_KEY: 'unit-test-totp-key-value-0123456789abcdef',
+    cookieSecure: false,
+    DATABASE_PROVIDER: 'sqlite',
+  }),
+}));
+
 // Wrap compare so a test can assert it ran, without changing its behaviour.
 jest.mock('bcrypt', () => {
   const actual = jest.requireActual<typeof import('bcrypt')>('bcrypt');

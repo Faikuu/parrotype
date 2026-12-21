@@ -1,4 +1,6 @@
-import { Body, Controller, Delete, Get, HttpCode, Param, ParseIntPipe, Patch, Post, Put, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Param, ParseIntPipe, Patch, Post, Put, Query, Req, UseGuards } from '@nestjs/common';
+import type { Request } from 'express';
+import { pickMailLanguage } from '../mail/locale';
 import { CurrentUser } from '../auth/current-user.decorator';
 import type { AuthUser } from '../auth/jwt-auth.guard';
 import { ZodValidationPipe } from '../common/zod-validation.pipe';
@@ -10,12 +12,12 @@ import {
   userDeleteSchema,
   userGroupsSchema,
   userListQuerySchema,
-  userRenameSchema,
+  userUpdateSchema,
   type BanInput,
   type UserDeleteInput,
   type UserGroupsInput,
   type UserListQuery,
-  type UserRenameInput,
+  type UserUpdateInput,
 } from './admin.schemas';
 import { AdminUsersService, type AdminUserDetail, type AdminUserRow } from './admin-users.service';
 
@@ -38,12 +40,24 @@ export class AdminUsersController {
 
   @Patch(':id')
   @RequirePermissions('users.edit')
-  rename(
+  update(
     @CurrentUser() me: AuthUser,
     @Param('id', ParseIntPipe) id: number,
-    @Body(new ZodValidationPipe(userRenameSchema)) body: UserRenameInput,
+    @Body(new ZodValidationPipe(userUpdateSchema)) body: UserUpdateInput,
   ): Promise<AdminUserRow> {
-    return this.users.rename(me, id, body.name);
+    return this.users.update(me, id, body);
+  }
+
+  /** Sends the user a password reset link in the language of the admin's browser (2.6). */
+  @Post(':id/send-reset')
+  @HttpCode(200)
+  @RequirePermissions('users.edit')
+  sendReset(
+    @CurrentUser() me: AuthUser,
+    @Param('id', ParseIntPipe) id: number,
+    @Req() req: Request,
+  ): Promise<{ ok: true }> {
+    return this.users.sendReset(me, id, pickMailLanguage(req.headers['accept-language']));
   }
 
   @Post(':id/revoke-sessions')

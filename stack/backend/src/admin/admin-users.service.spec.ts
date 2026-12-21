@@ -93,6 +93,7 @@ function setup(options: {
     prisma as unknown as PrismaService,
     permissions as unknown as PermissionsService,
     events,
+    { prepareAdminLink: jest.fn(), deliverLink: jest.fn() } as never,
   );
   return { service, prisma, permissions, events };
 }

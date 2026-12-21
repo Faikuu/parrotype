@@ -93,6 +93,8 @@ interface Player {
 interface Room {
   id: string;
   language: Language;
+  /** How many players this room holds, fixed at creation from the maxRacePlayers setting. */
+  capacity: number;
   status: RoomStatus;
   hostId: string | null;
   text: string;
@@ -158,7 +160,7 @@ export class RoomService extends EventEmitter implements OnModuleInit, OnModuleD
    * Creates a lobby with a random quote in the language. Returns the room id. With an ownerIp,
    * the IP may hold at most MAX_ROOMS_PER_IP open rooms at once.
    */
-  async create(language: Language, ownerIp?: string): Promise<string> {
+  async create(language: Language, ownerIp?: string, capacity: number = MAX_PLAYERS): Promise<string> {
     this.assertRoomAllowed(ownerIp);
     const quote = await this.pickQuote(language);
     if (this.rooms.size >= MAX_ROOMS) this.sweep();
@@ -171,6 +173,7 @@ export class RoomService extends EventEmitter implements OnModuleInit, OnModuleD
     this.rooms.set(id, {
       id,
       language,
+      capacity,
       status: 'lobby',
       hostId: null,
       text: quote.text,
@@ -214,7 +217,7 @@ export class RoomService extends EventEmitter implements OnModuleInit, OnModuleD
     if (room.status === 'countdown' || room.status === 'racing') {
       throw new RaceError('This race has already started');
     }
-    if (room.players.length >= MAX_PLAYERS) throw new RaceError('This race is full');
+    if (room.players.length >= room.capacity) throw new RaceError('This race is full');
 
     let name: string;
     let isGuest: boolean;

@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { AuthModule } from '../auth/auth.module';
 import { UserEventsModule } from '../common/user-events.module';
 import { NotificationsModule } from '../notifications/notifications.module';
 import { RacesModule } from '../races/races.module';
@@ -18,7 +19,7 @@ import { AdminUsersService } from './admin-users.service';
 
 /** Permissions (guard and service) are global: see PermissionsModule. RacesModule exports the live room service. */
 @Module({
-  imports: [UserEventsModule, RacesModule, NotificationsModule],
+  imports: [UserEventsModule, RacesModule, NotificationsModule, AuthModule],
   controllers: [
     AdminController,
     AdminUsersController,

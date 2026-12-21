@@ -92,6 +92,19 @@ describe('RoomService', () => {
       await expect(service.create('pl')).rejects.toBeInstanceOf(BadRequestException);
     });
 
+    it('holds only the capacity the room was created with, so a smaller limit refuses the third player', async () => {
+      const id = await service.create('en', undefined, 2);
+      service.join(id, 'a', { user: null, guestName: 'ann' });
+      service.join(id, 'b', { user: null, guestName: 'ben' });
+      expect(() => service.join(id, 'c', { user: null, guestName: 'cal' })).toThrow('This race is full');
+    });
+
+    it('keeps the full capacity of 8 for a room created without a limit', async () => {
+      const id = await service.create('en');
+      for (let i = 0; i < 8; i++) service.join(id, `c${i}`, { user: null, guestName: `player${i}` });
+      expect(() => service.join(id, 'c8', { user: null, guestName: 'nine' })).toThrow('This race is full');
+    });
+
     it('refuses new rooms past the cap', async () => {
       for (let i = 0; i < MAX_ROOMS; i++) await service.create('en');
       expect(service.roomCount).toBe(MAX_ROOMS);

@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import { ANNOUNCEMENTS_ACTIVE_MAX } from './announcement.schemas';
+import { SettingsService } from '../settings/settings.service';
 
 export interface AnnouncementDto {
   id: number;
@@ -41,13 +41,16 @@ export function activeWhere(now: Date): Prisma.AnnouncementWhereInput {
 
 @Injectable()
 export class AnnouncementsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly settings: SettingsService,
+  ) {}
 
   async active(now: Date = new Date()): Promise<AnnouncementDto[]> {
     const rows = await this.prisma.announcement.findMany({
       where: activeWhere(now),
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-      take: ANNOUNCEMENTS_ACTIVE_MAX,
+      take: Number(await this.settings.get('announcementsMaxActive')),
       select: ANNOUNCEMENT_SELECT,
     });
     return rows.map(toAnnouncementDto);

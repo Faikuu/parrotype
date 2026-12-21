@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, HttpCode, Patch, Post, Req, Res, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, ForbiddenException, Get, HttpCode, Patch, Post, Req, Res, UseGuards } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { Throttle } from '@nestjs/throttler';
 import type { Request, Response } from 'express';
@@ -29,6 +29,7 @@ import {
   type TwoFactorVerifyInput,
 } from './security.schemas';
 import { CurrentUser } from './current-user.decorator';
+import { SettingsService } from '../settings/settings.service';
 import { JwtAuthGuard, readSessionUser, type AuthUser } from './jwt-auth.guard';
 import { PasswordResetService } from './password-reset.service';
 import { EmailVerificationService } from './email-verification.service';
@@ -54,6 +55,7 @@ export class AuthController {
     private readonly passwordReset: PasswordResetService,
     private readonly verification: EmailVerificationService,
     private readonly twoFactor: TwoFactorService,
+    private readonly settings: SettingsService,
   ) {}
 
   @Post('register')
@@ -63,6 +65,7 @@ export class AuthController {
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ) {
+    if (!(await this.settings.get('registrationOpen'))) throw new ForbiddenException('Registration is closed');
     const { user, token } = await this.auth.register(body);
     // The verification email never fails the registration; the service logs a failed send.
     await this.verification.sendOnRegister(user.id, user.email, pickMailLanguage(req.headers['accept-language']));

@@ -1,5 +1,6 @@
 import { BadRequestException, Inject, Injectable, Logger } from '@nestjs/common';
 import * as bcrypt from 'bcrypt';
+import type { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { MailService } from '../mail/mail.service';
 import type { MailLanguage } from '../mail/locale';
@@ -54,6 +55,29 @@ export class PasswordResetService {
     if (!send) return;
     // Not awaited: the answer must not wait on SMTP, and a failed send is only logged.
     this.mail.sendPasswordReset(email, lang, token).catch((err: unknown) => {
+      this.logger.error(`Could not send the password reset email: ${err instanceof Error ? err.message : String(err)}`);
+    });
+  }
+
+  /**
+   * An admin's reset link (2.6). Writes the link inside the caller's transaction, next to the admin's audit row,
+   * and returns what to mail. Null for an unknown or banned user. Not throttled: it is an admin action.
+   */
+  async prepareAdminLink(tx: Prisma.TransactionClient, userId: number): Promise<{ email: string; token: string } | null> {
+    const user = await tx.user.findUnique({ where: { id: userId }, select: { email: true, bannedAt: true } });
+    if (!user || user.bannedAt) return null;
+    const now = this.now();
+    const token = randomToken();
+    await tx.authToken.updateMany({ where: { userId, purpose: 'reset', usedAt: null }, data: { usedAt: now } });
+    await tx.authToken.create({
+      data: { userId, purpose: 'reset', tokenHash: sha256Hex(token), expiresAt: new Date(now.getTime() + RESET_TOKEN_MINUTES * 60_000) },
+    });
+    return { email: user.email, token };
+  }
+
+  /** Mails a link from prepareAdminLink. Not awaited: a failed send is only logged. */
+  deliverLink(link: { email: string; token: string }, lang: MailLanguage): void {
+    this.mail.sendPasswordReset(link.email, lang, link.token).catch((err: unknown) => {
       this.logger.error(`Could not send the password reset email: ${err instanceof Error ? err.message : String(err)}`);
     });
   }
