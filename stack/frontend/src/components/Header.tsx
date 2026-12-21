@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react';
-import { CalendarDays, Crown, Flag, GraduationCap, Keyboard, LogIn, Shield, User } from 'lucide-react';
+import { CalendarDays, Code2, Crown, Flag, Flame, GraduationCap, Keyboard, LogIn, Shield, User } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link, NavLink } from 'react-router';
 import { useAuth } from '@/features/auth/useAuth';
@@ -44,6 +44,8 @@ export function Header() {
         <NavIcon to="/leaderboard" label={t('nav:leaderboard')} icon={Crown} />
         <NavIcon to="/race" label={t('race:navLabel')} icon={Flag} />
         <NavIcon to="/learn" label={t('learn:navLabel')} icon={GraduationCap} />
+        <NavIcon to="/warmup" label={t('warmup:navLabel')} icon={Flame} />
+        <NavIcon to="/courses" label={t('courses:navLabel')} icon={Code2} />
         <NavIcon to="/events" label={t('events:navLabel')} icon={CalendarDays} />
         {canAdmin && <NavIcon to="/admin" label={t('admin:navLabel')} icon={Shield} />}
         {user && <NotificationBell />}

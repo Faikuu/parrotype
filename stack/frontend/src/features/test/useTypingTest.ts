@@ -23,6 +23,9 @@ import { computeResult } from '@/lib/engine/stats';
 import { computeBigrams } from '@/lib/engine/bigrams';
 import type { EngineAction, EngineExtras, EngineState, Mode, QuoteLength, TestConfig, TestResult } from '@/lib/engine/types';
 import { codeForConfig } from '@/lib/text/code';
+import { codeToWords } from '@/lib/engine';
+import { loadCourseProgress, saveCourseProgress, withCourseAttempt } from '@/features/courses/courseProgress';
+import { useCourseRun, type CourseRun } from '@/features/courses/courseRun';
 import { utcDateString } from '@/lib/text/daily';
 import { generateWords, quoteToWords, wordsForConfig } from '@/lib/text/generator';
 import { useBigramStats } from '@/store/bigramStats';
@@ -60,7 +63,7 @@ const MIN_SAVE_ACCURACY = 50;
  * Why a finished test is not saved. 'failed' is sudden death ending the test on a wrong letter; 'funbox' is a
  * test played with a funbox (shown locally only).
  */
-export type SkipReason = 'short' | 'accuracy' | 'failed' | 'funbox';
+export type SkipReason = 'short' | 'accuracy' | 'failed' | 'funbox' | 'course';
 
 export type SaveState =
   | { status: 'idle' }
@@ -213,6 +216,8 @@ export function useTypingTest(): TypingTest {
   const runFunboxRef = useRef<FunboxId[]>([]);
   // Whether the current run is a warm-up's final test (2.6): its save carries warmup: true.
   const warmupRunRef = useRef(false);
+  // Whether the current run is a code course (2.6): a practice run, never saved as a result.
+  const courseRunRef = useRef<CourseRun | null>(null);
   const initialWordsRef = useRef<string[]>([]);
   const tabAtRef = useRef(0);
   const composingRef = useRef(false);
@@ -230,11 +235,17 @@ export function useTypingTest(): TypingTest {
 
   // Regenerate the test whenever the config or the restart token changes.
   useLayoutEffect(() => {
-    // The words of a warm-up the user started on its page (2.6): a words test of WARMUP_WORDS, taken once.
-    const planWords = useWarmupRun.getState().take();
+    // A code course or a warm-up the user started on its page (2.6), taken once: each replaces the next test.
+    const courseRun = useCourseRun.getState().take();
+    const planWords = courseRun ? null : useWarmupRun.getState().take();
     const settingsCfg = selectTestConfig(useSettings.getState());
-    const cfg = planWords ? { ...settingsCfg, mode: 'words' as const, words: WARMUP_WORDS } : settingsCfg;
+    const cfg = courseRun
+      ? { ...settingsCfg, mode: 'code' as const, codeLanguage: courseRun.language }
+      : planWords
+        ? { ...settingsCfg, mode: 'words' as const, words: WARMUP_WORDS }
+        : settingsCfg;
     warmupRunRef.current = planWords !== null;
+    courseRunRef.current = courseRun;
     const ghostsOn = useSettings.getState().ghost;
     runRef.current += 1;
     setSaveState({ status: 'idle' });
@@ -247,7 +258,12 @@ export function useTypingTest(): TypingTest {
       const date = utcDateString(now);
       let words: string[];
       let extras: EngineExtras = {};
-      if (cfg.mode === 'code') {
+      if (cfg.mode === 'code' && courseRun) {
+        const c = codeToWords(courseRun.snippet);
+        words = c.words;
+        extras = { code: { breaks: c.breaks, indent: c.indent } };
+        setSnippetTitle(courseRun.title);
+      } else if (cfg.mode === 'code') {
         const sel = codeForConfig(cfg, Math.random);
         words = sel.words;
         extras = { code: { breaks: sel.breaks, indent: sel.indent } };
@@ -352,7 +368,13 @@ export function useTypingTest(): TypingTest {
     recordedRun.current = run;
     useKeyStats.getState().record(result.keyStats, state.config.language);
     const funboxed = runFunboxRef.current.length > 0;
-    if (!skipReason(result, funboxed)) {
+    const course = courseRunRef.current;
+    // A course attempt updates the course progress only; it is not a local best (2.6).
+    if (course) {
+      if (!skipReason(result, funboxed)) {
+        saveCourseProgress(withCourseAttempt(loadCourseProgress(), course, { wpm: result.wpm, accuracy: result.accuracy }));
+      }
+    } else if (!skipReason(result, funboxed)) {
       useLocalBests.getState().record(bestKey(state.config, mode2Of(state.config, runDate)), result);
     }
     // Code snippets are not English text, so their pairs stay out of the letter statistics.
@@ -375,7 +397,8 @@ export function useTypingTest(): TypingTest {
     submittedRun.current = run;
 
     const cfg = state.config;
-    const reason = skipReason(result, runFunboxRef.current.length > 0);
+    // A course run is practice: it is never saved as a result, whatever its numbers (2.6).
+    const reason = courseRunRef.current ? 'course' : skipReason(result, runFunboxRef.current.length > 0);
     if (reason) {
       setSaveState({ status: 'skipped', reason });
       return;

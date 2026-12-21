@@ -49,7 +49,9 @@ export function saveAnnouncement(save: SaveState, t: Translate): string {
     case 'error':
       return t('a11y:notSaved', { reason: save.message });
     case 'skipped':
-      return save.reason === 'funbox' ? t('verify:funboxNotSaved') : t(SKIP_REASON_KEY[save.reason]);
+      if (save.reason === 'funbox') return t('verify:funboxNotSaved');
+      if (save.reason === 'course') return t('courses:notSaved');
+      return t(SKIP_REASON_KEY[save.reason]);
     default:
       return '';
   }

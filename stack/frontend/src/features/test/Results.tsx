@@ -453,6 +453,7 @@ function SaveStatus({ saveState }: { saveState: SaveState }) {
       );
     case 'skipped': {
       if (saveState.reason === 'funbox') return <span className="text-[0.9rem] text-sub">{t('verify:funboxNotSaved')}</span>;
+      if (saveState.reason === 'course') return <span className="text-[0.9rem] text-sub">{t('courses:notSaved')}</span>;
       const key =
         saveState.reason === 'short'
           ? 'results:skippedShort'

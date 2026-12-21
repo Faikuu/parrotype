@@ -19,6 +19,7 @@ export * from './text/pangram';
 export * from './text/daily';
 export * from './text/weak';
 export * from './text/code';
+export * from './text/courses';
 export * from './text/layouts';
 export * from './text/lessons';
 export * from './text/languages';

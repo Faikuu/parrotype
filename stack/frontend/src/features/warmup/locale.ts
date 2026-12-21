@@ -2,6 +2,7 @@
 export const warmupLocale = {
   en: {
     warmup: {
+      navLabel: 'Warm-up',
       title: 'Warm-up',
       intro: 'A short test built from the keys you miss most. A verified warm-up keeps your daily streak going (UTC days).',
       start: 'Start warm-up',
@@ -16,6 +17,7 @@ export const warmupLocale = {
   },
   pl: {
     warmup: {
+      navLabel: 'Rozgrzewka',
       title: 'Rozgrzewka',
       intro: 'Krótki test ułożony z klawiszy, które najczęściej mylisz. Zweryfikowana rozgrzewka podtrzymuje serię dni (dni UTC).',
       start: 'Zacznij rozgrzewkę',
@@ -30,6 +32,7 @@ export const warmupLocale = {
   },
   de: {
     warmup: {
+      navLabel: 'Aufwärmen',
       title: 'Aufwärmen',
       intro: 'Ein kurzer Test aus den Tasten, die du am häufigsten verfehlst. Ein verifiziertes Aufwärmen hält deine Tagesserie am Laufen (UTC-Tage).',
       start: 'Aufwärmen starten',
@@ -44,6 +47,7 @@ export const warmupLocale = {
   },
   es: {
     warmup: {
+      navLabel: 'Calentamiento',
       title: 'Calentamiento',
       intro: 'Una prueba corta con las teclas que más fallas. Un calentamiento verificado mantiene tu racha diaria (días UTC).',
       start: 'Empezar calentamiento',
