@@ -133,6 +133,8 @@ export const resultInputSchema = z
     numbers: z.boolean(),
     /** Optional for every mode. Event results must have one; the server verifies it (src/results/replay-verify.ts). */
     replay: replaySchema.optional(),
+    /** The slug of the challenge this run takes (2.6). A verified run of its words is recorded as a take. */
+    challengeId: z.string().regex(/^[a-z0-9]{10}$/).optional(),
   })
   .superRefine((r, ctx) => {
     if (r.wpm > r.rawWpm + 0.5) {

@@ -1,3 +1,4 @@
+import { ChallengeTakenNotifier } from './challenge-taken.notifier';
 import { Module } from '@nestjs/common';
 import { AuthModule } from '../auth/auth.module';
 import { ResultsModule } from '../results/results.module';
@@ -9,7 +10,7 @@ import { NotificationsService } from './notifications.service';
 @Module({
   imports: [AuthModule, ResultsModule],
   controllers: [NotificationsController],
-  providers: [NotificationsService, PbBeatenNotifier],
+  providers: [NotificationsService, PbBeatenNotifier, ChallengeTakenNotifier],
   exports: [NotificationsService],
 })
 export class NotificationsModule {}

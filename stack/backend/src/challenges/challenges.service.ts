@@ -1,10 +1,34 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
 import type { AuthUser } from '../auth/jwt-auth.guard';
 import { PermissionsService } from '../permissions/permissions.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { SettingsService } from '../settings/settings.service';
 import { buildChallengeText, type ChallengeText } from './challenge-text';
 import type { ChallengeCreateInput } from './challenge.schemas';
+import type { Page, PageQuery } from '../common/pagination';
+import { pageArgs, toPage } from '../common/pagination';
+
+/** One verified taker of a challenge, best first. Names and results only. */
+export interface ChallengeTakerRow {
+  name: string;
+  wpm: number;
+  accuracy: number;
+  createdAt: string;
+}
+
+export interface AdminChallengeRow {
+  id: number;
+  slug: string;
+  creator: string | null;
+  mode: string;
+  mode2: string;
+  language: string;
+  createdAt: string;
+  expiresAt: string;
+  deletedAt: string | null;
+  takes: number;
+}
 
 const ALPHABET = 'abcdefghjkmnpqrstvwxyz23456789';
 const DAY_MS = 86_400_000;
@@ -101,6 +125,65 @@ export class ChallengesService {
       expiresAt: row.expiresAt.toISOString(),
       takeable: row.expiresAt.getTime() > now && !row.creator?.bannedAt,
     };
+  }
+
+  /**
+   * The verified takers of a challenge, best first (2.6). Banned users and unverified emails are left off. The
+   * challenge must be visible to the viewer, as for view().
+   */
+  async takers(slug: string, viewer: AuthUser | undefined): Promise<ChallengeTakerRow[]> {
+    await this.view(slug, viewer);
+    const rows = await this.prisma.challengeTake.findMany({
+      where: {
+        challenge: { slug },
+        user: { bannedAt: null, emailVerifiedAt: { not: null } },
+      },
+      orderBy: [{ wpm: 'desc' }, { createdAt: 'asc' }, { id: 'asc' }],
+      take: 50,
+      select: { wpm: true, accuracy: true, createdAt: true, user: { select: { name: true } } },
+    });
+    return rows.map((r) => ({
+      name: r.user.name,
+      wpm: r.wpm,
+      accuracy: r.accuracy,
+      createdAt: r.createdAt.toISOString(),
+    }));
+  }
+
+  /** Every challenge for the moderation list, newest first, searchable by slug or creator name (challenges.manage). */
+  async listAdmin(query: PageQuery & { q?: string }): Promise<Page<AdminChallengeRow>> {
+    const q = query.q?.trim();
+    const where: Prisma.ChallengeWhereInput = q
+      ? { OR: [{ slug: q }, { creator: { nameLower: q.toLowerCase() } }] }
+      : {};
+    const [rows, total] = await Promise.all([
+      this.prisma.challenge.findMany({
+        where,
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        ...pageArgs(query),
+        select: {
+          id: true, slug: true, mode: true, mode2: true, language: true, createdAt: true, expiresAt: true,
+          deletedAt: true, creator: { select: { name: true } }, _count: { select: { takes: true } },
+        },
+      }),
+      this.prisma.challenge.count({ where }),
+    ]);
+    return toPage(
+      rows.map((r) => ({
+        id: r.id,
+        slug: r.slug,
+        creator: r.creator?.name ?? null,
+        mode: r.mode,
+        mode2: r.mode2,
+        language: r.language,
+        createdAt: r.createdAt.toISOString(),
+        expiresAt: r.expiresAt.toISOString(),
+        deletedAt: r.deletedAt?.toISOString() ?? null,
+        takes: r._count.takes,
+      })),
+      total,
+      query,
+    );
   }
 
   /** The creator, or a moderator with challenges.manage, may delete a challenge. Deletion is soft. */

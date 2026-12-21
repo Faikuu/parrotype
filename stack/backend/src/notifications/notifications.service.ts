@@ -9,7 +9,7 @@ export const NOTIFICATIONS_KEEP = 200;
 /** A repeat follow of the same person inside this window adds no notification. */
 export const FOLLOW_DEDUPE_MS = 24 * 60 * 60 * 1000;
 
-export type NotificationKind = 'follow' | 'report_outcome' | 'pb_beaten' | 'announcement' | 'event_start';
+export type NotificationKind = 'follow' | 'report_outcome' | 'pb_beaten' | 'announcement' | 'event_start' | 'challenge_taken';
 
 /** The JSON `data` of a notification. Kept small: the column holds at most 1000 characters. */
 export type NotificationData = Record<string, string | number>;

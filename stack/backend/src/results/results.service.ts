@@ -1,6 +1,7 @@
 import { BadRequestException, ConflictException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { Prisma, type Result } from '@prisma/client';
 import { isRankedMode } from '../common/domain';
+import { prismaCode } from '../common/prisma-errors';
 import { PrismaService } from '../prisma/prisma.service';
 import { buildInsights, type InsightRow, type Insights } from './insights';
 import { EXPORT_BATCH_SIZE, exportChunks, type ExportFormat } from './export';
@@ -205,6 +206,7 @@ export class ResultsService {
    * says so (verificationNote); one that does not reproduce the stats is rejected (400).
    */
   async create(userId: number, input: ResultInput, now: Date = new Date()): Promise<SavedResultDto> {
+    const challenge = input.challengeId ? await this.openChallenge(input.challengeId, now, input.replay) : null;
     const check = await this.checkReplay(input, now);
     const isNewBest = await this.isNewBest(userId, input, check.verified);
     let row: Result;
@@ -228,6 +230,7 @@ export class ResultsService {
           numbers: input.numbers,
           verified: check.verified,
           eventId: check.eventId,
+          challengeId: challenge?.id ?? null,
           ...(check.stored
             ? { replay: { create: { data: check.stored.data, hash: check.stored.hash } } }
             : {}),
@@ -238,6 +241,7 @@ export class ResultsService {
       if (isReplayHashConflict(err)) throw new ConflictException(REPLAY_SUBMITTED);
       throw err;
     }
+    if (challenge && check.verified) await this.recordTake(challenge, userId, row.id, input);
     this.emitSaved({
       resultId: row.id,
       userId,
@@ -249,6 +253,57 @@ export class ResultsService {
       isNewBest,
     });
     return { ...toResultDto(row), ...(check.note ? { verificationNote: check.note } : {}) };
+  }
+
+  /**
+   * The challenge a run takes, checked before anything is saved (2.6): it must exist, be open, and (when the run
+   * has a replay) have the same words. A deleted or banned-creator challenge is refused like a missing one.
+   */
+  private async openChallenge(
+    slug: string,
+    now: Date,
+    replay: Replay | undefined,
+  ): Promise<{ id: number; creatorId: number | null }> {
+    const row = await this.prisma.challenge.findUnique({
+      where: { slug },
+      select: { id: true, text: true, expiresAt: true, deletedAt: true, creatorId: true, creator: { select: { bannedAt: true } } },
+    });
+    if (!row || row.deletedAt) throw new BadRequestException('This challenge does not exist');
+    if (row.expiresAt <= now) throw new BadRequestException('This challenge has expired');
+    if (row.creator?.bannedAt) throw new BadRequestException('This challenge is no longer open');
+    if (replay) {
+      const words = (JSON.parse(row.text) as { words: string[] }).words;
+      if (words.join(' ') !== replay.words.join(' ')) throw new BadRequestException("This result doesn't match the challenge");
+    }
+    return { id: row.id, creatorId: row.creatorId };
+  }
+
+  /**
+   * Records a verified run as the taker's take, once per user and challenge. The creator is told (through the
+   * 'taken' event) only for a first take by someone else.
+   */
+  private async recordTake(
+    challenge: { id: number; creatorId: number | null },
+    userId: number,
+    resultId: number,
+    input: ResultInput,
+  ): Promise<void> {
+    try {
+      await this.prisma.challengeTake.create({
+        data: { challengeId: challenge.id, userId, resultId, wpm: input.wpm, accuracy: input.accuracy },
+      });
+    } catch (err) {
+      if (prismaCode(err) === 'P2002') return; // already taken by this user
+      throw err;
+    }
+    if (challenge.creatorId === null || challenge.creatorId === userId) return;
+    const taker = await this.prisma.user.findUnique({ where: { id: userId }, select: { name: true } });
+    this.events.emit('taken', {
+      challengeId: challenge.id,
+      creatorId: challenge.creatorId,
+      takerName: taker?.name ?? 'someone',
+      resultId,
+    });
   }
 
   /**

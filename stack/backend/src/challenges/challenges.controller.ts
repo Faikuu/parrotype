@@ -4,7 +4,7 @@ import { CurrentUser } from '../auth/current-user.decorator';
 import { JwtAuthGuard, type AuthUser } from '../auth/jwt-auth.guard';
 import { OptionalJwtAuthGuard } from '../auth/optional-jwt-auth.guard';
 import { ZodValidationPipe } from '../common/zod-validation.pipe';
-import { ChallengesService, type ChallengeCreated, type ChallengeView } from './challenges.service';
+import { ChallengesService, type ChallengeCreated, type ChallengeTakerRow, type ChallengeView } from './challenges.service';
 import { challengeCreateSchema, type ChallengeCreateInput } from './challenge.schemas';
 
 @Controller('challenges')
@@ -26,6 +26,13 @@ export class ChallengesController {
   @UseGuards(OptionalJwtAuthGuard)
   view(@Param('slug') slug: string, @Req() req: Request): Promise<ChallengeView> {
     return this.challenges.view(slug, req.user);
+  }
+
+  /** The verified takers, best first. Hidden with the challenge (a banned creator's takers are not listed). */
+  @Get(':slug/takers')
+  @UseGuards(OptionalJwtAuthGuard)
+  takers(@Param('slug') slug: string, @Req() req: Request): Promise<ChallengeTakerRow[]> {
+    return this.challenges.takers(slug, req.user);
   }
 
   @Delete(':id')
