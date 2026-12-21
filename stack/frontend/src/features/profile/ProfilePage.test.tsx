@@ -45,6 +45,23 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+describe('ProfilePage season records', () => {
+  it('lists each season record with its tier name and rank', async () => {
+    const withSeasons = {
+      ...PROFILE,
+      seasons: [{ slug: 'spring-2026', name: 'Spring 2026', tier: 'diamond', rank: 2, wpm: 101.5, endsAt: '2026-06-30T00:00:00.000Z' }],
+    };
+    vi.stubGlobal('fetch', vi.fn<(input: RequestInfo | URL) => Promise<Response>>(async (input) =>
+      String(input).endsWith('/auth/me') ? json({ message: 'Unauthorized' }, 401) : json(withSeasons),
+    ));
+    renderProfile('/u/kea');
+    expect(await screen.findByRole('heading', { level: 2, name: 'Season records' })).toBeInTheDocument();
+    expect(screen.getByText('Spring 2026')).toBeInTheDocument();
+    expect(screen.getByText('Diamond')).toBeInTheDocument();
+    expect(screen.getByText('Rank 2')).toBeInTheDocument();
+  });
+});
+
 describe('ProfilePage', () => {
   it('renders the name, totals, bests and recent results', async () => {
     const fetchMock = vi.fn<(input: RequestInfo | URL) => Promise<Response>>(async (input) =>

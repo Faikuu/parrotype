@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { SeasonRecords } from '@/features/seasons/SeasonRecords';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
 import { Button } from '@/components/Button';
@@ -106,6 +107,13 @@ export default function ProfilePage() {
           {t('account:bests.heading')}
         </h2>
         <BestsTable bests={p.bests} lang={lang} />
+      </section>
+
+      <section aria-labelledby="profile-seasons" className="mt-12">
+        <h2 id="profile-seasons" className="mb-4 text-[1.1rem] font-semibold text-text">
+          {t('seasons:records')}
+        </h2>
+        <SeasonRecords seasons={p.seasons ?? []} />
       </section>
 
       <section aria-labelledby="profile-recent" className="mt-12">
