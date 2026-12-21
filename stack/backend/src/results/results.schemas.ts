@@ -135,6 +135,8 @@ export const resultInputSchema = z
     replay: replaySchema.optional(),
     /** The slug of the challenge this run takes (2.6). A verified run of its words is recorded as a take. */
     challengeId: z.string().regex(/^[a-z0-9]{10}$/).optional(),
+    /** A warm-up test (2.6). When verified, today's UTC day is recorded for the warm-up streak. */
+    warmup: z.boolean().optional(),
   })
   .superRefine((r, ctx) => {
     if (r.wpm > r.rawWpm + 0.5) {

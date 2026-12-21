@@ -2,6 +2,7 @@ import { BadRequestException, ConflictException, Injectable, Logger, NotFoundExc
 import { Prisma, type Result } from '@prisma/client';
 import { isRankedMode } from '../common/domain';
 import { prismaCode } from '../common/prisma-errors';
+import { utcDay } from '../warmup/warmup.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { buildInsights, type InsightRow, type Insights } from './insights';
 import { EXPORT_BATCH_SIZE, exportChunks, type ExportFormat } from './export';
@@ -242,6 +243,7 @@ export class ResultsService {
       throw err;
     }
     if (challenge && check.verified) await this.recordTake(challenge, userId, row.id, input);
+    if (input.warmup && check.verified) await this.recordWarmupDay(userId, now);
     this.emitSaved({
       resultId: row.id,
       userId,
@@ -276,6 +278,18 @@ export class ResultsService {
       if (words.join(' ') !== replay.words.join(' ')) throw new BadRequestException("This result doesn't match the challenge");
     }
     return { id: row.id, creatorId: row.creatorId };
+  }
+
+  /** Records today (UTC) as a warm-up day, once per day (2.6). A repeat on the same day changes nothing. */
+  private async recordWarmupDay(userId: number, now: Date): Promise<void> {
+    const day = utcDay(now);
+    const existing = await this.prisma.warmupDay.findUnique({ where: { userId_day: { userId, day } }, select: { id: true } });
+    if (existing) return;
+    try {
+      await this.prisma.warmupDay.create({ data: { userId, day } });
+    } catch (err) {
+      if (prismaCode(err) !== 'P2002') throw err; // a concurrent save of the same day
+    }
   }
 
   /**
