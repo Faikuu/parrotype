@@ -15,6 +15,7 @@ import { SettingsModule } from './settings/settings.module';
 import { SeasonsModule } from './seasons/seasons.module';
 import { ChallengesModule } from './challenges/challenges.module';
 import { WarmupModule } from './warmup/warmup.module';
+import { ReportsModule } from './reports/reports.module';
 import { RacesModule } from './races/races.module';
 import { QuotesModule } from './quotes/quotes.module';
 import { ResultsModule } from './results/results.module';
@@ -38,6 +39,7 @@ import { UsersModule } from './users/users.module';
     SeasonsModule,
     ChallengesModule,
     WarmupModule,
+    ReportsModule,
     RacesModule,
     NotificationsModule,
     AnnouncementsModule,
