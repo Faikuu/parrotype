@@ -11,6 +11,7 @@ import { LeaderboardModule } from './leaderboard/leaderboard.module';
 import { NotificationsModule } from './notifications/notifications.module';
 import { PermissionsModule } from './permissions/permissions.module';
 import { PrismaModule } from './prisma/prisma.module';
+import { SettingsModule } from './settings/settings.module';
 import { RacesModule } from './races/races.module';
 import { QuotesModule } from './quotes/quotes.module';
 import { ResultsModule } from './results/results.module';
@@ -30,6 +31,7 @@ import { UsersModule } from './users/users.module';
     DailyModule,
     UsersModule,
     AdminModule,
+    SettingsModule,
     RacesModule,
     NotificationsModule,
     AnnouncementsModule,
