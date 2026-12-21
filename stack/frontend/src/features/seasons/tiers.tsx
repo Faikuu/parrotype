@@ -2,7 +2,7 @@ import { Award, Circle, Crown, Gem, Medal, type LucideIcon } from 'lucide-react'
 import type { SeasonTier } from '@/lib/api/types';
 
 /** A tier's icon: the same icon in every place a tier is shown. */
-export const TIER_ICON: Record<SeasonTier, LucideIcon> = {
+const TIER_ICON: Record<SeasonTier, LucideIcon> = {
   master: Crown,
   diamond: Gem,
   gold: Award,
