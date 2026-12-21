@@ -1,6 +1,7 @@
 import { ConflictException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import type { Prisma, Season } from '@prisma/client';
 import type { AuthUser } from '../auth/jwt-auth.guard';
+import { pageArgs, toPage, type Page, type PageQuery } from '../common/pagination';
 import { PrismaService } from '../prisma/prisma.service';
 import { SettingsService } from '../settings/settings.service';
 import { type BoardRow, rankBoard, type RankedRow } from './board';
@@ -162,6 +163,15 @@ export class SeasonsService {
       });
       return toSeasonDto(await this.require(tx, id));
     });
+  }
+
+  /** Every season, newest first, for the admin table. */
+  async listAdmin(query: PageQuery): Promise<Page<SeasonDto>> {
+    const [rows, total] = await Promise.all([
+      this.prisma.season.findMany({ orderBy: [{ startsAt: 'desc' }, { id: 'desc' }], ...pageArgs(query) }),
+      this.prisma.season.count(),
+    ]);
+    return toPage(rows.map(toSeasonDto), total, query);
   }
 
   async delete(id: number, admin: AuthUser): Promise<{ ok: true }> {
