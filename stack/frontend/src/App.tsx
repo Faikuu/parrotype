@@ -43,6 +43,7 @@ const AdminRaces = lazy(() => import('@/features/admin/pages/RacesPage'));
 const AdminAudit = lazy(() => import('@/features/admin/pages/AuditPage'));
 const AdminAnnouncements = lazy(() => import('@/features/admin/pages/AnnouncementsPage'));
 const AdminEvents = lazy(() => import('@/features/admin/pages/EventsPage'));
+const AdminSettings = lazy(() => import('@/features/admin/pages/SettingsPage'));
 
 export default function App() {
   useApplySettings();
@@ -163,6 +164,7 @@ export default function App() {
             <Route path="races" element={<RequirePermission perm="races.read"><AdminRaces /></RequirePermission>} />
             <Route path="announcements" element={<RequirePermission perm="announcements.manage"><AdminAnnouncements /></RequirePermission>} />
             <Route path="events" element={<RequirePermission perm="events.manage"><AdminEvents /></RequirePermission>} />
+            <Route path="settings" element={<RequirePermission perm="settings.manage"><AdminSettings /></RequirePermission>} />
             <Route path="audit" element={<RequirePermission perm="audit.read"><AdminAudit /></RequirePermission>} />
           </Route>
           <Route path="*" element={<NotFound />} />

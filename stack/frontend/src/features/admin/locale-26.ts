@@ -9,6 +9,9 @@ export const admin26Locale = {
       isDefault: 'Default',
       changed: 'Changed',
       range: 'Allowed: {{min}} to {{max}}',
+      save: 'Save',
+      setting: 'Setting',
+      value: 'Value',
     },
     adminSeasons: {
       title: 'Seasons',
@@ -34,6 +37,9 @@ export const admin26Locale = {
       isDefault: 'Domyślne',
       changed: 'Zmienione',
       range: 'Dozwolone: od {{min}} do {{max}}',
+      save: 'Zapisz',
+      setting: 'Ustawienie',
+      value: 'Wartość',
     },
     adminSeasons: {
       title: 'Sezony',
@@ -59,6 +65,9 @@ export const admin26Locale = {
       isDefault: 'Standard',
       changed: 'Geändert',
       range: 'Erlaubt: {{min}} bis {{max}}',
+      save: 'Speichern',
+      setting: 'Einstellung',
+      value: 'Wert',
     },
     adminSeasons: {
       title: 'Saisons',
@@ -84,6 +93,9 @@ export const admin26Locale = {
       isDefault: 'Por defecto',
       changed: 'Cambiado',
       range: 'Permitido: de {{min}} a {{max}}',
+      save: 'Guardar',
+      setting: 'Ajuste',
+      value: 'Valor',
     },
     adminSeasons: {
       title: 'Temporadas',
