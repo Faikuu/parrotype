@@ -19,6 +19,7 @@ import { copyText, summaryText } from './copySummary';
 import { practiceText } from './practice';
 import { testLabel } from './testLabel';
 import { shareResultCard } from './shareCard';
+import { ChallengeButton } from '@/features/challenges/ChallengeButton';
 import { MISMATCH_MESSAGE, type FinishedResult, type SaveState } from './useTypingTest';
 
 ChartJS.register(CategoryScale, LinearScale, LineController, LineElement, PointElement, ScatterController, Tooltip);
@@ -327,6 +328,7 @@ export function Results({ config, result, state, date, saveState, onNext, onRepe
       {slowest.length > 0 && <SlowestWords words={slowest} onPractice={practice} />}
 
       {pairs.length > 0 && <SlowestPairs pairs={pairs} onPractice={practicePairs} />}
+      <ChallengeButton config={config} date={date} signedIn={username !== null} />
 
       <div className="flex flex-wrap items-center gap-3">
         <button

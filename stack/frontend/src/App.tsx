@@ -24,6 +24,7 @@ const EventsPage = lazy(() => import('@/features/events/EventsPage'));
 const EventPage = lazy(() => import('@/features/events/EventPage'));
 const WarmupPage = lazy(() => import('@/features/warmup/WarmupPage'));
 const CoursesPage = lazy(() => import('@/features/courses/CoursesPage'));
+const ChallengePage = lazy(() => import('@/features/challenges/ChallengePage'));
 // The admin panel: a shell with nested pages. Each page is its own chunk.
 const AdminLayout = lazy(() => import('@/features/admin/AdminLayout'));
 const AdminDashboard = lazy(() => import('@/features/admin/pages/DashboardPage'));
@@ -50,6 +51,7 @@ export default function App() {
           <Route index element={<TestPage />} />
           <Route path="warmup" element={<Suspense fallback={null}><WarmupPage /></Suspense>} />
           <Route path="courses" element={<Suspense fallback={null}><CoursesPage /></Suspense>} />
+          <Route path="challenge/:slug" element={<Suspense fallback={null}><ChallengePage /></Suspense>} />
           <Route path="login" element={<LoginPage />} />
           <Route path="register" element={<RegisterPage />} />
           <Route path="forgot-password" element={<ForgotPasswordPage />} />

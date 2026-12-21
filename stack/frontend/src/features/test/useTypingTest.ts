@@ -26,6 +26,7 @@ import { codeForConfig } from '@/lib/text/code';
 import { codeToWords } from '@/lib/engine';
 import { loadCourseProgress, saveCourseProgress, withCourseAttempt } from '@/features/courses/courseProgress';
 import { useCourseRun, type CourseRun } from '@/features/courses/courseRun';
+import { configForChallenge, useChallengeRun, type ChallengeRun } from '@/features/challenges/challengeRun';
 import { utcDateString } from '@/lib/text/daily';
 import { generateWords, quoteToWords, wordsForConfig } from '@/lib/text/generator';
 import { useBigramStats } from '@/store/bigramStats';
@@ -218,6 +219,8 @@ export function useTypingTest(): TypingTest {
   const warmupRunRef = useRef(false);
   // Whether the current run is a code course (2.6): a practice run, never saved as a result.
   const courseRunRef = useRef<CourseRun | null>(null);
+  // The challenge this run takes (2.6): its save carries the challenge slug and is a normal, ranked result.
+  const challengeRunRef = useRef<ChallengeRun | null>(null);
   const initialWordsRef = useRef<string[]>([]);
   const tabAtRef = useRef(0);
   const composingRef = useRef(false);
@@ -236,16 +239,21 @@ export function useTypingTest(): TypingTest {
   // Regenerate the test whenever the config or the restart token changes.
   useLayoutEffect(() => {
     // A code course or a warm-up the user started on its page (2.6), taken once: each replaces the next test.
+    // A challenge the user takes (2.6) replaces the next test with its own text and configuration.
     const courseRun = useCourseRun.getState().take();
-    const planWords = courseRun ? null : useWarmupRun.getState().take();
+    const challengeRun = courseRun ? null : useChallengeRun.getState().take();
+    const planWords = courseRun || challengeRun ? null : useWarmupRun.getState().take();
     const settingsCfg = selectTestConfig(useSettings.getState());
     const cfg = courseRun
       ? { ...settingsCfg, mode: 'code' as const, codeLanguage: courseRun.language }
-      : planWords
-        ? { ...settingsCfg, mode: 'words' as const, words: WARMUP_WORDS }
-        : settingsCfg;
+      : challengeRun
+        ? configForChallenge(settingsCfg, challengeRun)
+        : planWords
+          ? { ...settingsCfg, mode: 'words' as const, words: WARMUP_WORDS }
+          : settingsCfg;
     warmupRunRef.current = planWords !== null;
     courseRunRef.current = courseRun;
+    challengeRunRef.current = challengeRun;
     const ghostsOn = useSettings.getState().ghost;
     runRef.current += 1;
     setSaveState({ status: 'idle' });
@@ -253,12 +261,16 @@ export function useTypingTest(): TypingTest {
     extrasRef.current = {};
     runFunboxRef.current = useSettings.getState().funbox;
 
-    if (cfg.mode !== 'quote') {
+    // A challenge's text is stored with it, so a quote challenge needs no quote fetch.
+    if (cfg.mode !== 'quote' || challengeRun) {
       const now = Date.now();
       const date = utcDateString(now);
       let words: string[];
       let extras: EngineExtras = {};
-      if (cfg.mode === 'code' && courseRun) {
+      if (challengeRun) {
+        words = challengeRun.words;
+        extras = challengeRun.breaks && challengeRun.indent ? { code: { breaks: challengeRun.breaks, indent: challengeRun.indent } } : {};
+      } else if (cfg.mode === 'code' && courseRun) {
         const c = codeToWords(courseRun.snippet);
         words = c.words;
         extras = { code: { breaks: c.breaks, indent: c.indent } };
@@ -411,7 +423,10 @@ export function useTypingTest(): TypingTest {
     }
     setSaveState({ status: 'saving' });
     // The replay is what the server re-runs to verify the stats. Null past its caps: the result is saved unverified.
-    const input = toResultInput(cfg, result, runDate, buildReplay(state), { warmup: warmupRunRef.current });
+    const input = toResultInput(cfg, result, runDate, buildReplay(state), {
+      warmup: warmupRunRef.current,
+      ...(challengeRunRef.current ? { challengeId: challengeRunRef.current.slug } : {}),
+    });
     resultsApi.submit(input).then(
       (saved) => {
         if (runRef.current !== run) return;

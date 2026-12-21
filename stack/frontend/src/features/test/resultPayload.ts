@@ -57,7 +57,7 @@ export function toResultInput(
   r: TestResult,
   date: string,
   replay: Replay | null,
-  extra: { warmup?: boolean } = {},
+  extra: { warmup?: boolean; challengeId?: string } = {},
 ): ResultInput {
   const daily = cfg.mode === 'daily';
   return {
@@ -76,5 +76,7 @@ export function toResultInput(
     ...(replay ? { replay } : {}),
     // A warm-up's final test: the server records the day only when this result is saved and verified (2.6).
     ...(extra.warmup ? { warmup: true } : {}),
+    // The challenge this run takes: the server checks its text and records the take (2.6).
+    ...(extra.challengeId ? { challengeId: extra.challengeId } : {}),
   };
 }
