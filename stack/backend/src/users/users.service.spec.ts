@@ -19,6 +19,7 @@ const source = (overrides: Partial<ProfileSource> = {}): ProfileSource => ({
   followers: 3,
   following: 2,
   isFollowing: true,
+  seasons: [],
   ...overrides,
 });
 
@@ -41,9 +42,20 @@ describe('toPublicProfile', () => {
       followers: 3,
       following: 2,
       isFollowing: true,
+      seasons: [],
     });
     expect(Object.keys(profile)).not.toContain('email');
     expect(JSON.stringify(profile)).not.toContain('secret@example.com');
+  });
+
+  it('passes the season records through, newest first, with only their public fields', () => {
+    const seasons = [
+      { slug: 'spring', name: 'Spring', tier: 'gold', rank: 3, wpm: 101.5, endsAt: '2026-06-30T00:00:00.000Z' },
+      { slug: 'winter', name: 'Winter', tier: 'bronze', rank: 9, wpm: 80, endsAt: '2026-03-31T00:00:00.000Z' },
+    ];
+    const withExtra = seasons.map((s) => ({ ...s, userId: 7 })) as ProfileSource['seasons'];
+    const profile = toPublicProfile(source({ seasons: withExtra }));
+    expect(profile.seasons).toEqual(seasons);
   });
 
   it('passes the streak, achievements and activity through', () => {
@@ -80,6 +92,7 @@ describe('UsersService.profile', () => {
         findMany: jest.fn().mockResolvedValue([]),
         groupBy: jest.fn().mockResolvedValue([]),
       },
+      seasonResult: { findMany: jest.fn().mockResolvedValue([]) },
     };
     const follows = {
       socialCounts: jest.fn().mockResolvedValue({ followers: 5, following: 1, isFollowing: false }),

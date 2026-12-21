@@ -8,6 +8,7 @@ import { FollowsService } from './follows.service';
 import { findVisibleUser } from './visible-user';
 
 export const PROFILE_RECENT_SIZE = 10;
+export const PROFILE_SEASON_SIZE = 20;
 const NOT_FOUND = 'No user with that name';
 
 export interface ProfileResult {
@@ -17,6 +18,16 @@ export interface ProfileResult {
   wpm: number;
   accuracy: number;
   createdAt: string;
+}
+
+/** A standing in an ended season (2.6). Newest season first, at most PROFILE_SEASON_SIZE. */
+export interface ProfileSeason {
+  slug: string;
+  name: string;
+  tier: string;
+  rank: number;
+  wpm: number;
+  endsAt: string | null;
 }
 
 export interface PublicProfile {
@@ -37,6 +48,7 @@ export interface PublicProfile {
   following: number;
   /** False for anonymous viewers and for your own profile. */
   isFollowing: boolean;
+  seasons: ProfileSeason[];
 }
 
 export interface ProfileSource {
@@ -59,6 +71,7 @@ export interface ProfileSource {
   followers: number;
   following: number;
   isFollowing: boolean;
+  seasons: ProfileSeason[];
 }
 
 /**
@@ -86,6 +99,14 @@ export function toPublicProfile(source: ProfileSource): PublicProfile {
     followers: source.followers,
     following: source.following,
     isFollowing: source.isFollowing,
+    seasons: source.seasons.map((s) => ({
+      slug: s.slug,
+      name: s.name,
+      tier: s.tier,
+      rank: s.rank,
+      wpm: s.wpm,
+      endsAt: s.endsAt,
+    })),
   };
 }
 
@@ -101,7 +122,7 @@ export class UsersService {
     const user = await findVisibleUser(this.prisma, name);
     if (!user) throw new NotFoundException(NOT_FOUND);
 
-    const [totals, recent, bests, insightRows, social] = await Promise.all([
+    const [totals, recent, bests, insightRows, social, seasonRows] = await Promise.all([
       this.prisma.result.aggregate({
         where: { userId: user.id },
         _count: { _all: true },
@@ -116,6 +137,12 @@ export class UsersService {
       bestsForUser(this.prisma, user.id, RANKED_MODES),
       loadInsightRows(this.prisma, user.id),
       this.follows.socialCounts(user.id, viewerId),
+      this.prisma.seasonResult.findMany({
+        where: { userId: user.id },
+        orderBy: [{ season: { endsAt: 'desc' } }, { id: 'desc' }],
+        take: PROFILE_SEASON_SIZE,
+        select: { rank: true, wpm: true, tier: true, season: { select: { slug: true, name: true, endsAt: true } } },
+      }),
     ]);
     const insights = buildInsights(insightRows, new Date());
 
@@ -130,6 +157,14 @@ export class UsersService {
       achievements: insights.achievements,
       activity: insights.activity,
       ...social,
+      seasons: seasonRows.map((r) => ({
+        slug: r.season.slug,
+        name: r.season.name,
+        tier: r.tier,
+        rank: r.rank,
+        wpm: r.wpm,
+        endsAt: r.season.endsAt ? r.season.endsAt.toISOString() : null,
+      })),
     });
   }
 
