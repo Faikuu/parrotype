@@ -22,6 +22,9 @@ export const PERMISSIONS = {
   'races.manage':     { area: 'races',    description: 'Close race rooms' },
   'announcements.manage': { area: 'announcements', description: 'Create, edit and delete site announcements' },
   'events.manage':    { area: 'events',   description: 'Create, edit and delete typing events' },
+  'seasons.manage':   { area: 'seasons',  description: 'Create, edit and delete seasons' },
+  'challenges.manage': { area: 'challenges', description: 'List and delete challenges' },
+  'settings.manage':  { area: 'settings', description: 'Edit system settings' },
   'audit.read':       { area: 'audit',    description: 'View the audit log' },
 } as const;
 

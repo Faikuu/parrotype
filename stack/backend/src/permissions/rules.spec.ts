@@ -17,8 +17,11 @@ const MODERATORS = [
 ] as Permission[];
 
 describe('catalog', () => {
-  it('has exactly the 20 keys of the 2.4 spec and the 2.5 additions, each with an area and a description', () => {
-    expect(ALL_PERMISSIONS).toHaveLength(20);
+  it('has exactly the 23 keys of the 2.4 spec, the 2.5 additions and the 2.6 additions, each with an area and a description', () => {
+    expect(ALL_PERMISSIONS).toHaveLength(23);
+    expect(PERMISSIONS['settings.manage'].area).toBe('settings');
+    expect(PERMISSIONS['seasons.manage'].area).toBe('seasons');
+    expect(PERMISSIONS['challenges.manage'].area).toBe('challenges');
     expect(CATALOG.map((c) => c.key)).toEqual(ALL_PERMISSIONS);
     for (const entry of CATALOG) {
       expect(entry.description.length).toBeGreaterThan(0);
@@ -26,9 +29,9 @@ describe('catalog', () => {
     }
   });
 
-  it('lists the areas, with the 2.5 areas announcements and events', () => {
+  it('lists the areas, with the 2.5 areas announcements and events and the 2.6 areas seasons, challenges and settings', () => {
     expect([...new Set(CATALOG.map((c) => c.area))].sort()).toEqual(
-      ['announcements', 'audit', 'events', 'general', 'groups', 'quotes', 'races', 'reports', 'results', 'users'],
+      ['announcements', 'audit', 'challenges', 'events', 'general', 'groups', 'quotes', 'races', 'reports', 'results', 'seasons', 'settings', 'users'],
     );
     expect(PERMISSIONS['announcements.manage'].area).toBe('announcements');
     expect(PERMISSIONS['events.manage'].area).toBe('events');

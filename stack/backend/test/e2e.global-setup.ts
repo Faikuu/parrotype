@@ -29,9 +29,12 @@ function dropAppTables(provider: string): void {
   // Children are listed before their parents so the drop order satisfies the foreign keys:
   // ResultReplay before Result, Result before Event, and the per-user tables (AuthToken, RecoveryCode,
   // Notification, Follow, Report, UserGroup) before User; GroupPermission before PermissionGroup.
+  // 2.6: ChallengeTake before Result and Challenge (it points at both); SeasonResult before Season and User;
+  // WarmupDay before User; Challenge before User (its creator) and after Result (a result may name it).
   const tables = [
-    'ResultReplay', 'Notification', 'AuthToken', 'RecoveryCode', 'Follow', 'Report', 'Result', 'Event', 'Announcement',
-    'UserGroup', 'GroupPermission', 'PermissionGroup', 'AdminAction', 'Quote', 'User', '_prisma_migrations',
+    'ChallengeTake', 'SeasonResult', 'WarmupDay', 'ResultReplay', 'Notification', 'AuthToken', 'RecoveryCode', 'Follow',
+    'Report', 'Result', 'Challenge', 'Event', 'Announcement', 'Season', 'SystemSetting', 'UserGroup', 'GroupPermission',
+    'PermissionGroup', 'AdminAction', 'Quote', 'User', '_prisma_migrations',
   ];
   const sql = provider === 'postgresql'
     ? `DROP TABLE IF EXISTS ${tables.map((t) => `"${t}"`).join(', ')} CASCADE;`

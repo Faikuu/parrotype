@@ -48,6 +48,10 @@ model User {
   followers       Follow[]  @relation("followee")
   reportsMade     Report[]  @relation("reporter")
   reportsReceived Report[]  @relation("target")
+  challenges      Challenge[]
+  challengeTakes  ChallengeTake[]
+  warmupDays      WarmupDay[]
+  seasonResults   SeasonResult[]
 }
 
 /// A one-time token for a password reset or an email verification. The raw token is only ever emailed.
@@ -159,6 +163,10 @@ model Result {
   eventId        Int?
   event          Event?   @relation(fields: [eventId], references: [id], onDelete: SetNull)
   replay         ResultReplay?
+  /// Set when the result was a take of a challenge (2.6). Null otherwise.
+  challengeId    Int?
+  challenge      Challenge? @relation(fields: [challengeId], references: [id], onDelete: SetNull)
+  challengeTake  ChallengeTake?
   @@index([userId, createdAt])
   @@index([mode, mode2, language, wpm])
   // The badge's best wpm for one user and filter: a lookup on this index, not a scan of the group.
@@ -247,4 +255,91 @@ model UserGroup {
   group     PermissionGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
   @@id([userId, groupId])
   @@index([groupId])
+}
+
+/// A challenge a user shares with friends (2.6). The text is built by the server from a built-in source.
+model Challenge {
+  id           Int       @id @default(autoincrement())
+  slug         String    @unique
+  /// Null once the creator is deleted; the challenge stays and shows as "deleted user".
+  creatorId    Int?
+  creator      User?     @relation(fields: [creatorId], references: [id], onDelete: SetNull)
+  language     String
+  mode         String
+  mode2        String
+  /// The words of the challenge, JSON array of strings (<= 2000 words), snapshot at creation.
+  text         String    {{veryLongText}}
+  /// Optional wpm to beat, 0 to 350.
+  scoreToBeat  Float?
+  createdAt    DateTime  @default(now())
+  expiresAt    DateTime
+  deletedAt    DateTime?
+  takes        ChallengeTake[]
+  results      Result[]
+  @@index([creatorId])
+  @@index([expiresAt])
+}
+
+/// A verified take of a challenge. One per user and challenge.
+model ChallengeTake {
+  id          Int       @id @default(autoincrement())
+  challengeId Int
+  challenge   Challenge @relation(fields: [challengeId], references: [id], onDelete: Cascade)
+  userId      Int
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  resultId    Int       @unique
+  result      Result    @relation(fields: [resultId], references: [id], onDelete: Cascade)
+  wpm         Float
+  accuracy    Float
+  createdAt   DateTime  @default(now())
+  @@unique([challengeId, userId])
+  @@index([challengeId, wpm])
+}
+
+/// A day (UTC) on which the user finished a verified warm-up (2.6).
+model WarmupDay {
+  id     Int      @id @default(autoincrement())
+  userId Int
+  user   User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// YYYY-MM-DD in UTC.
+  day    String
+  @@unique([userId, day])
+}
+
+/// A time-boxed leaderboard (2.6). At most one season is active at a time.
+model Season {
+  id        Int            @id @default(autoincrement())
+  slug      String         @unique
+  name      String
+  startsAt  DateTime
+  /// Null while scheduled or while an open-ended active season runs until someone ends it.
+  endsAt    DateTime?
+  status    String         @default("scheduled") // scheduled | active | ended
+  createdBy Int?
+  createdAt DateTime       @default(now())
+  results   SeasonResult[]
+  @@index([status, startsAt])
+}
+
+/// A user's standing in an ended season (2.6). Survives the user's later deletion only as a historical row.
+model SeasonResult {
+  id       Int    @id @default(autoincrement())
+  seasonId Int
+  season   Season @relation(fields: [seasonId], references: [id], onDelete: Cascade)
+  userId   Int
+  user     User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  rank     Int
+  wpm      Float
+  tier     String // master | diamond | gold | silver | bronze
+  @@unique([seasonId, userId])
+  @@index([userId])
+}
+
+/// A system setting overridden from its default (2.6). Only changed values are stored.
+model SystemSetting {
+  key       String   @id
+  /// JSON-encoded value.
+  value     String
+  updatedAt DateTime @updatedAt
+  updatedBy Int?
 }
