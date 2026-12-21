@@ -247,6 +247,11 @@ export const adminApi = {
   user: (id: number, signal?: AbortSignal) => api<AdminUserDetail>(adminPath(`/users/${id}`), { signal }),
   renameUser: (id: number, name: string) =>
     api<AdminUserRow>(adminPath(`/users/${id}`), { method: 'PATCH', ...json({ name }) }),
+  /** Changes the account's email or verified flag (users.edit). Send only the fields that change. */
+  updateUser: (id: number, input: { email?: string; emailVerified?: boolean }) =>
+    api<AdminUserRow>(adminPath(`/users/${id}`), { method: 'PATCH', ...json(input) }),
+  /** Emails the user a password reset link (users.edit). */
+  sendReset: (id: number) => api<{ ok: true }>(adminPath(`/users/${id}/send-reset`), { method: 'POST' }),
   revokeSessions: (id: number) => api<{ ok: true }>(adminPath(`/users/${id}/revoke-sessions`), { method: 'POST' }),
   /** Turns off the user's two-factor sign-in (users.security). Their sessions end. */
   reset2fa: (id: number) => api<{ ok: true }>(adminPath(`/users/${id}/2fa/reset`), { method: 'POST' }),

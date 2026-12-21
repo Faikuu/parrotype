@@ -106,6 +106,8 @@ export default function UserDetailPage() {
 
       <Section title={t('admin:userDetail.account')}>
         <RenameForm user={u} disabledReason={manageReason('users.edit')} selfNote={isSelf} onDone={refresh} />
+        <EmailForm user={u} disabledReason={manageReason('users.edit')} onDone={refresh} />
+        <VerifiedSwitch user={u} disabledReason={manageReason('users.edit')} onDone={refresh} />
         <div className="flex flex-wrap gap-2">
           <ActionConfirm
             label={t('admin:userDetail.signOut.label')}
@@ -116,6 +118,16 @@ export default function UserDetailPage() {
             run={() => adminApi.revokeSessions(u.id)}
             onDone={refresh}
             done={t('admin:toast.signedOut')}
+          />
+          <ActionConfirm
+            label={t('adminUserEdit:resetLink')}
+            title={t('adminUserEdit:resetTitle', { name: u.name })}
+            body={t('adminUserEdit:resetBody')}
+            confirmLabel={t('adminUserEdit:resetConfirm')}
+            disabledReason={manageReason('users.edit')}
+            run={() => adminApi.sendReset(u.id)}
+            onDone={refresh}
+            done={t('adminUserEdit:toast.resetSent')}
           />
           {can('users.security') && (
             <ActionConfirm
@@ -247,6 +259,92 @@ function Section({ title, hint, children }: { title: string; hint?: string; chil
       </div>
       {children}
     </section>
+  );
+}
+
+/** Changes the account's email (users.edit). The server refuses an address already in use with a message. */
+function EmailForm({ user, disabledReason, onDone }: { user: AdminUserDetail; disabledReason: string | null; onDone: () => void }) {
+  const { t } = useTranslation();
+  const toast = useToast();
+  const fieldId = useId();
+  const [email, setEmail] = useState(user.email);
+  const trimmed = email.trim().toLowerCase();
+  const valid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed);
+  const mutation = useMutation({
+    mutationFn: () => adminApi.updateUser(user.id, { email: trimmed }),
+    onSuccess: () => {
+      toast(t('adminUserEdit:toast.emailSaved'));
+      onDone();
+    },
+  });
+
+  function submit(e: FormEvent) {
+    e.preventDefault();
+    if (!valid || trimmed === user.email || mutation.isPending || disabledReason) return;
+    mutation.mutate();
+  }
+
+  return (
+    <form className="flex flex-col gap-2" onSubmit={submit}>
+      <div className="flex flex-wrap items-end gap-3">
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor={fieldId} className="text-[0.85rem] text-sub">
+            {t('adminUserEdit:email')}
+          </label>
+          <input
+            id={fieldId}
+            type="email"
+            value={email}
+            disabled={disabledReason !== null}
+            autoComplete="off"
+            aria-describedby={`${fieldId}-hint`}
+            onChange={(e) => {
+              mutation.reset();
+              setEmail(e.target.value);
+            }}
+            className="h-9 w-72 rounded-[6px] bg-bg px-3 text-[0.95rem] text-text outline-none disabled:opacity-50"
+          />
+        </div>
+        <Tip reason={disabledReason}>
+          <Button type="submit" disabled={disabledReason !== null || !valid || trimmed === user.email || mutation.isPending}>
+            {t('adminUserEdit:saveEmail')}
+          </Button>
+        </Tip>
+      </div>
+      <p id={`${fieldId}-hint`} className="text-[0.85rem] text-sub">
+        {t('adminUserEdit:emailHint')}
+      </p>
+      {mutation.error && <Notice>{errorText(mutation.error, t)}</Notice>}
+    </form>
+  );
+}
+
+/** Marks the account's email verified or not (users.edit). Each flip is saved on its own. */
+function VerifiedSwitch({ user, disabledReason, onDone }: { user: AdminUserDetail; disabledReason: string | null; onDone: () => void }) {
+  const { t } = useTranslation();
+  const toast = useToast();
+  const mutation = useMutation({
+    mutationFn: (next: boolean) => adminApi.updateUser(user.id, { emailVerified: next }),
+    onSuccess: () => {
+      toast(t('adminUserEdit:toast.verifiedSet'));
+      onDone();
+    },
+  });
+  return (
+    <div className="flex flex-col gap-1">
+      <label className="flex items-center gap-2 text-[0.95rem] text-text">
+        <input
+          type="checkbox"
+          role="switch"
+          checked={user.emailVerified}
+          disabled={disabledReason !== null || mutation.isPending}
+          onChange={(e) => mutation.mutate(e.target.checked)}
+          className="h-5 w-9 accent-accent"
+        />
+        {t('adminUserEdit:verified')}
+      </label>
+      {mutation.error && <Notice>{errorText(mutation.error, t)}</Notice>}
+    </div>
   );
 }
 

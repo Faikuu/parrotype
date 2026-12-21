@@ -186,3 +186,57 @@ describe('User detail two-factor', () => {
     expect(screen.getByText('Off', { exact: true })).toBeInTheDocument();
   });
 });
+
+describe('User detail email and reset link', () => {
+  const EDIT = ['users.edit', ...MODERATOR_PERMS];
+
+  function editApi(responders: Parameters<typeof installApi>[1] = []) {
+    return installApi({ id: 2, name: 'kea', permissions: EDIT }, [
+      (req) => (req.method === 'GET' && req.path === '/admin/users/5' ? { body: USER } : undefined),
+      (req) => (req.method === 'GET' && req.path === '/admin/groups' ? { body: groupsPage(GROUPS) } : undefined),
+      ...responders,
+    ]);
+  }
+
+  it('sends a password reset link after confirmation', async () => {
+    const fn = editApi([
+      (req) => (req.method === 'POST' && req.path === '/admin/users/5/send-reset' ? { body: { ok: true } } : undefined),
+    ]);
+    renderUser();
+    await userEvent.click(await screen.findByRole('button', { name: 'Send password reset link' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Send a password reset link to cuckoo?' });
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Send link' }));
+    await waitFor(() =>
+      expect(writes(fn)).toContainEqual({ method: 'POST', path: '/admin/users/5/send-reset', body: undefined }),
+    );
+  });
+
+  it('saves a new email and shows the server message when it is already taken', async () => {
+    const user = userEvent.setup();
+    const fn = editApi([
+      (req) =>
+        req.method === 'PATCH' && req.path === '/admin/users/5'
+          ? { status: 409, body: { message: 'That email is already in use' } }
+          : undefined,
+    ]);
+    renderUser();
+    const field = await screen.findByRole('textbox', { name: 'Email' });
+    await user.clear(field);
+    await user.type(field, 'taken@example.com');
+    await user.click(screen.getByRole('button', { name: 'Save email' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('That email is already in use');
+    expect(writes(fn)).toContainEqual({ method: 'PATCH', path: '/admin/users/5', body: { email: 'taken@example.com' } });
+  });
+
+  it('flips the email verified switch straight to the server', async () => {
+    const user = userEvent.setup();
+    const fn = editApi([
+      (req) => (req.method === 'PATCH' && req.path === '/admin/users/5' ? { body: USER } : undefined),
+    ]);
+    renderUser();
+    await user.click(await screen.findByRole('switch', { name: 'Email verified' }));
+    await waitFor(() =>
+      expect(writes(fn)).toContainEqual({ method: 'PATCH', path: '/admin/users/5', body: { emailVerified: true } }),
+    );
+  });
+});

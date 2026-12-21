@@ -114,7 +114,7 @@ describe('i18n resources', () => {
   /** The 2.6 namespaces: each feature owns one, so the pages can add their strings without touching the shared files. */
   const NAMESPACES_2_6 = [
     'warmup', 'courses', 'challenges', 'seasons', 'progress', 'legend',
-    'adminSettings', 'adminSeasons', 'adminChallenges',
+    'adminSettings', 'adminSeasons', 'adminChallenges', 'adminUserEdit',
   ] as const;
 
   it('registers every 2.6 namespace in all four languages', () => {

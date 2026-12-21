@@ -46,7 +46,7 @@ export function descKey(key: string): string {
 
 /** A sidebar section. `perm` is what the user needs to see it; `admin.access` means any permission. */
 export interface Section {
-  id: 'dashboard' | 'users' | 'groups' | 'permissions' | 'reports' | 'results' | 'quotes' | 'races' | 'announcements' | 'events' | 'settings' | 'audit';
+  id: 'dashboard' | 'users' | 'groups' | 'permissions' | 'reports' | 'results' | 'quotes' | 'races' | 'announcements' | 'events' | 'seasons' | 'challenges' | 'settings' | 'audit';
   path: string;
   perm: PermissionKey;
 }
@@ -62,6 +62,8 @@ export const SECTIONS: readonly Section[] = [
   { id: 'races', path: '/admin/races', perm: 'races.read' },
   { id: 'announcements', path: '/admin/announcements', perm: 'announcements.manage' },
   { id: 'events', path: '/admin/events', perm: 'events.manage' },
+  { id: 'seasons', path: '/admin/seasons', perm: 'seasons.manage' },
+  { id: 'challenges', path: '/admin/challenges', perm: 'challenges.manage' },
   { id: 'settings', path: '/admin/settings', perm: 'settings.manage' },
   { id: 'audit', path: '/admin/audit', perm: 'audit.read' },
 ];

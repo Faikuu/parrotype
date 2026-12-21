@@ -19,6 +19,8 @@ const en = {
     announcements: 'Announcements',
     events: 'Events',
     settings: 'System settings',
+    seasons: 'Seasons',
+    challenges: 'Challenges',
   },
   announcements: {
     title: 'Announcements',
@@ -493,6 +495,8 @@ const de = {
     announcements: 'Ankündigungen',
     events: 'Events',
     settings: 'Systemeinstellungen',
+    seasons: 'Saisons',
+    challenges: 'Herausforderungen',
   },
   announcements: {
     title: 'Ankündigungen',
@@ -967,6 +971,8 @@ const es = {
     announcements: 'Anuncios',
     events: 'Eventos',
     settings: 'Ajustes del sistema',
+    seasons: 'Temporadas',
+    challenges: 'Desafíos',
   },
   announcements: {
     title: 'Anuncios',
@@ -1441,6 +1447,8 @@ const pl = {
     announcements: 'Ogłoszenia',
     events: 'Wydarzenia',
     settings: 'Ustawienia systemu',
+    seasons: 'Sezony',
+    challenges: 'Wyzwania',
   },
   announcements: {
     title: 'Ogłoszenia',
