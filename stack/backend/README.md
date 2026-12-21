@@ -134,6 +134,33 @@ npm run admin -- groups           # every group: id, name, system or custom, mem
 
 `scripts/admin.mjs` loads `.env` the same way `scripts/prisma.mjs` does and runs `scripts/admin.ts` through ts-node. It does not generate the Prisma client. If the generated client was made for another engine, it stops and tells you to run `npm run prisma:generate`. Each grant or revoke writes an `AdminAction` with a null `adminId` and a note naming the group and `cli`. A grant does not check for suspension, so a suspended user can be made admin, but they can't use it until unbanned.
 
+## System settings
+Runtime settings live in a registry (`src/settings/registry.ts`). Each has a key, label, type (`boolean` or `integer`), default, and for integers a min and max. A stored value replaces the default; resetting deletes it.
+
+- `GET /api/admin/settings` lists every setting with its default, current value and `isDefault` (`settings.manage`).
+- `PATCH /api/admin/settings/:key` with `{ "value": boolean | number }` stores a value. A value outside the type or range is a 400 with the reason.
+- `POST /api/admin/settings/:key/reset` removes the stored value.
+
+Current settings include `registrationOpen`, `racesEnabled`, `maxRacePlayers` (2 to 8) and `progressReportsEnabled`. The effects of these settings are covered by `test/settings-effects.e2e-spec.ts`.
+
+## Seasons
+A season is a ranked board for one mode, sub-option and language, with a start and an optional end. Its slug is fixed at creation. `mode2` must be one of the board's options: time 15/30/60/120, words 10/25/50/100, quote short/medium/long/any, pangram 1/3/5.
+
+- Public: `GET /api/seasons` returns the current, upcoming and past seasons. `GET /api/seasons/:slug/leaderboard` returns the board, with each player's tier and rank.
+- Admin (`seasons.manage`): `GET/POST /api/admin/seasons`, `PATCH /api/admin/seasons/:id` (scheduled seasons only), `POST /api/admin/seasons/:id/start`, `POST /api/admin/seasons/:id/end`, `DELETE /api/admin/seasons/:id`.
+- The in-app timer (`src/seasons/season-timer.ts`) starts and ends seasons on time when automatic advance is on. `SEASON_TIMER=off` turns the timer off; the end-to-end suite does this and calls the pass itself with a chosen time.
+- A finished season is stored on each player's profile as a season record (`seasons` on the public profile, the last 20).
+
+## Challenges
+- `POST /api/challenges` (signed in) creates a link to a test. A user may have a set number of active challenges; more is a 409.
+- `GET /api/challenges/:slug` and `GET /api/challenges/:slug/takers` show the challenge and who took it. A deleted or banned creator's challenge is a 404 for everyone but moderators.
+- `DELETE /api/challenges/:id` is allowed to the creator and to anyone with `challenges.manage`.
+- Admin: `GET /api/admin/challenges` lists every challenge, with the creator, takes and status (`challenges.manage`).
+
+## Warm-up and progress reports
+- `GET /api/warmup/streak` (signed in) returns the warm-up streak. A warm-up is a normal test of 50 words, so it is saved and verified like any words test.
+- `GET /api/reports/progress?month=YYYY-MM` (signed in) returns the report for one month: tests, accuracy, consistency, weekly median speed, change from the month before, personal bests, and the modes and languages used. The month must not be in the future or before the account was created. It is a 404 when `progressReportsEnabled` is off.
+
 ## Health
 `GET /api/health` returns `{ "ok": true, "db": "<provider>" }`.
 
