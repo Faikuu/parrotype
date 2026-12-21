@@ -45,7 +45,8 @@ describe('warm-up streak (e2e)', () => {
   });
 
   it('records nothing for a warm-up whose result is not verified', async () => {
-    const { replay: _drop, ...unverified } = run(1);
+    const unverified = run(1);
+    delete (unverified as { replay?: unknown }).replay;
     await request(server).post('/api/results').set('Cookie', typist).send(unverified).expect(201);
     expect(await prisma.warmupDay.count({ where: { user: { nameLower: 'wu_typist' } } })).toBe(0);
   });
