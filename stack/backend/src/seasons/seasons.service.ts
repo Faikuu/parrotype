@@ -2,6 +2,7 @@ import { ConflictException, Injectable, Logger, NotFoundException } from '@nestj
 import type { Prisma, Season } from '@prisma/client';
 import type { AuthUser } from '../auth/jwt-auth.guard';
 import { PrismaService } from '../prisma/prisma.service';
+import { SettingsService } from '../settings/settings.service';
 import { type BoardRow, rankBoard, type RankedRow } from './board';
 import type { Tier } from './season-tiers';
 
@@ -58,7 +59,10 @@ export function toSeasonDto(s: Season): SeasonDto {
 export class SeasonsService {
   private readonly logger = new Logger(SeasonsService.name);
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly settings: SettingsService,
+  ) {}
 
   /** The board of a season: each user's best verified result in the window, among the season's board filters. */
   async boardRows(season: Pick<Season, 'mode' | 'mode2' | 'language' | 'startsAt' | 'endsAt'>, until: Date, db: Db = this.prisma): Promise<BoardRow[]> {
@@ -210,6 +214,35 @@ export class SeasonsService {
     }
     const ranked = rankBoard(await this.boardRows(season, this.now()));
     return { season: toSeasonDto(season), entries: ranked.map(toEntry) };
+  }
+
+  /**
+   * One pass of the timer (2.6). Ends every active season whose end time has passed, then starts at most one
+   * scheduled season whose start time has passed, and only when no season is active. Does nothing when the
+   * seasonsAutoAdvance setting is off. Repeating a pass changes nothing the first pass did not already change.
+   */
+  async tick(now: Date): Promise<void> {
+    if (!(await this.settings.get('seasonsAutoAdvance'))) return;
+    const expired = await this.prisma.season.findMany({
+      where: { status: 'active', endsAt: { lte: now } },
+      select: { id: true },
+    });
+    for (const s of expired) await this.end(s.id, null, now);
+
+    const running = await this.prisma.season.findFirst({ where: { status: 'active' }, select: { id: true } });
+    if (running) return;
+    const due = await this.prisma.season.findFirst({
+      where: { status: 'scheduled', startsAt: { lte: now } },
+      orderBy: [{ startsAt: 'asc' }, { id: 'asc' }],
+      select: { id: true },
+    });
+    if (!due) return;
+    try {
+      await this.start(due.id, null, false);
+    } catch (err) {
+      // Another pass started a season first: the one-active rule holds, so this pass stops quietly.
+      if (!(err instanceof ConflictException)) throw err;
+    }
   }
 
   private async writeStandings(tx: Prisma.TransactionClient, seasonId: number, ranked: RankedRow[]): Promise<void> {

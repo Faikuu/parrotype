@@ -28,6 +28,8 @@ export function applyE2eEnv(): void {
   process.env.COOKIE_SECURE = 'false';
   // Account emails go to the in-memory outbox (MailService), never to SMTP.
   process.env.MAIL_TRANSPORT = 'console';
+  // The season timer would advance seasons on the real clock during a run; the tests call the pass themselves.
+  process.env.SEASON_TIMER = 'off';
   process.env.APP_URL = 'http://localhost:5173';
   process.env.TOTP_ENCRYPTION_KEY = 'e2e-only-totp-key-that-is-long-enough-and-differs';
 }
