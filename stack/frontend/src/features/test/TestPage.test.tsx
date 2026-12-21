@@ -85,6 +85,21 @@ describe('TestPage', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  it('races a legend with its ghost shown, even with the ghost setting off', async () => {
+    const { legendRunFromReplay, useLegendRun } = await import('@/features/legend/legendSession');
+    useSettings.setState({ ghost: false });
+    useLegendRun.getState().start(
+      legendRunFromReplay({
+        result: { id: 9, name: 'kea', mode: 'words', mode2: '10', language: 'en', wpm: 70, rawWpm: 72, accuracy: 97, consistency: 90, durationMs: 20000, createdAt: '2026-12-01T00:00:00.000Z' },
+        replay: { v: 1, words: ['legend', 'words'], events: [{ t: 0, k: 'c', ch: 'l' }] },
+      } as never)!,
+    );
+    renderPage();
+    await act(async () => {});
+    expect(document.querySelector('.test-ghost-caret')).not.toBeNull();
+    expect(document.querySelector('.word')?.textContent).toBe('legend');
+  });
+
   it('shows the focus hint when the input is not focused', () => {
     renderPage();
     const input = screen.getByRole('textbox', { name: 'Typing input' });

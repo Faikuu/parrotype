@@ -7,6 +7,8 @@ export const legendLocale = {
       race: 'Race this legend',
       none: 'No verified legend for this board yet.',
       by: 'by {{name}}',
+      cannotRace: 'This result cannot be raced: its mode is not a plain test.',
+      loadError: "Couldn't load this replay.",
     },
   },
   pl: {
@@ -16,6 +18,8 @@ export const legendLocale = {
       race: 'Ścigaj się z tą legendą',
       none: 'Na tej tabeli nie ma jeszcze zweryfikowanej legendy.',
       by: 'autor: {{name}}',
+      cannotRace: 'Tego wyniku nie można ścigać: jego tryb nie jest zwykłym testem.',
+      loadError: 'Nie udało się wczytać tego zapisu.',
     },
   },
   de: {
@@ -25,6 +29,8 @@ export const legendLocale = {
       race: 'Gegen diese Legende antreten',
       none: 'Für diese Bestenliste gibt es noch keine verifizierte Legende.',
       by: 'von {{name}}',
+      cannotRace: 'Dieses Ergebnis kann nicht gerennt werden: sein Modus ist kein einfacher Test.',
+      loadError: 'Diese Wiederholung konnte nicht geladen werden.',
     },
   },
   es: {
@@ -34,6 +40,8 @@ export const legendLocale = {
       race: 'Competir contra esta leyenda',
       none: 'Todavía no hay una leyenda verificada para esta tabla.',
       by: 'de {{name}}',
+      cannotRace: 'Este resultado no se puede correr: su modo no es una prueba normal.',
+      loadError: 'No se pudo cargar esta repetición.',
     },
   },
 };

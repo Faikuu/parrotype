@@ -27,6 +27,7 @@ import { codeToWords } from '@/lib/engine';
 import { loadCourseProgress, saveCourseProgress, withCourseAttempt } from '@/features/courses/courseProgress';
 import { useCourseRun, type CourseRun } from '@/features/courses/courseRun';
 import { configForChallenge, useChallengeRun, type ChallengeRun } from '@/features/challenges/challengeRun';
+import { useLegendRun, type LegendRun } from '@/features/legend/legendSession';
 import { utcDateString } from '@/lib/text/daily';
 import { generateWords, quoteToWords, wordsForConfig } from '@/lib/text/generator';
 import { useBigramStats } from '@/store/bigramStats';
@@ -231,6 +232,8 @@ export function useTypingTest(): TypingTest {
   const [snippetTitle, setSnippetTitle] = useState<string | null>(null);
   const ghostOn = useSettings((s) => s.ghost);
   const [ghostRun, setGhostRun] = useState<GhostRun | null>(null);
+  // A legend race shows its ghost whatever the ghost setting says (2.6).
+  const [legendRace, setLegendRace] = useState(false);
 
   const focusInput = useCallback(() => {
     inputRef.current?.focus({ preventScroll: true });
@@ -242,13 +245,16 @@ export function useTypingTest(): TypingTest {
     // A challenge the user takes (2.6) replaces the next test with its own text and configuration.
     const courseRun = useCourseRun.getState().take();
     const challengeRun = courseRun ? null : useChallengeRun.getState().take();
-    const planWords = courseRun || challengeRun ? null : useWarmupRun.getState().take();
+    const legend: LegendRun | null = courseRun || challengeRun ? null : useLegendRun.getState().take();
+    const planWords = courseRun || challengeRun || legend ? null : useWarmupRun.getState().take();
     const settingsCfg = selectTestConfig(useSettings.getState());
     const cfg = courseRun
       ? { ...settingsCfg, mode: 'code' as const, codeLanguage: courseRun.language }
       : challengeRun
         ? configForChallenge(settingsCfg, challengeRun)
-        : planWords
+        : legend
+          ? configForChallenge(settingsCfg, legend)
+          : planWords
           ? { ...settingsCfg, mode: 'words' as const, words: WARMUP_WORDS }
           : settingsCfg;
     warmupRunRef.current = planWords !== null;
@@ -258,18 +264,20 @@ export function useTypingTest(): TypingTest {
     runRef.current += 1;
     setSaveState({ status: 'idle' });
     setSnippetTitle(null);
+    setLegendRace(false);
     extrasRef.current = {};
     runFunboxRef.current = useSettings.getState().funbox;
 
     // A challenge's text is stored with it, so a quote challenge needs no quote fetch.
-    if (cfg.mode !== 'quote' || challengeRun) {
+    if (cfg.mode !== 'quote' || challengeRun || legend) {
       const now = Date.now();
       const date = utcDateString(now);
       let words: string[];
       let extras: EngineExtras = {};
-      if (challengeRun) {
-        words = challengeRun.words;
-        extras = challengeRun.breaks && challengeRun.indent ? { code: { breaks: challengeRun.breaks, indent: challengeRun.indent } } : {};
+      const replayed = challengeRun ?? legend;
+      if (replayed) {
+        words = replayed.words;
+        extras = replayed.breaks && replayed.indent ? { code: { breaks: replayed.breaks, indent: replayed.indent } } : {};
       } else if (cfg.mode === 'code' && courseRun) {
         const c = codeToWords(courseRun.snippet);
         words = c.words;
@@ -291,7 +299,12 @@ export function useTypingTest(): TypingTest {
       setRunDate(date);
       // The daily text is the same for everyone today: race the first attempt of it, if there is one.
       const first = cfg.mode === 'daily' && ghostsOn ? getDailyGhost(date, cfg.language) : null;
-      setGhostRun(first ? { config: cfg, words: first.words, events: first.events } : null);
+      if (legend) {
+        setGhostRun({ config: cfg, words: legend.words, events: legend.events, ...(legend.breaks && legend.indent ? { code: { breaks: legend.breaks, indent: legend.indent } } : {}) });
+      } else {
+        setGhostRun(first ? { config: cfg, words: first.words, events: first.events } : null);
+      }
+      setLegendRace(legend !== null);
       dispatch({ type: 'reset', words, config: cfg, extras });
       setQuote({ loading: false, source: null, fallback: false });
       return;
@@ -688,7 +701,7 @@ export function useTypingTest(): TypingTest {
     restart,
     repeat,
     raceGhost,
-    ghost: ghostOn ? ghostRun : null,
+    ghost: ghostOn || legendRace ? ghostRun : null,
     snippetTitle,
     focusInput,
   };

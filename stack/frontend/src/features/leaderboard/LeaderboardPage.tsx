@@ -9,6 +9,7 @@ import { formatDate } from '@/features/account/format';
 import { BOARD_LANGUAGES, LANGUAGE_NAMES, type BoardLanguage } from '@/features/account/labels';
 import { useAuth } from '@/features/auth/useAuth';
 import { leaderboardApi } from '@/lib/api';
+import { RaceLegendButton } from '@/features/legend/RaceLegendButton';
 import type { LeaderboardEntry } from '@/lib/api/types';
 import {
   DAY_OPTIONS,
@@ -317,6 +318,9 @@ function Table({
                     >
                       {t('verify:watch')}
                     </Link>
+                  )}
+                  {e.verified && e.resultId !== undefined && (
+                    <span className="ml-3"><RaceLegendButton resultId={e.resultId} /></span>
                   )}
                 </td>
               </tr>
