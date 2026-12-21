@@ -111,6 +111,19 @@ describe('i18n resources', () => {
     });
   });
 
+  /** The 2.6 namespaces: each feature owns one, so the pages can add their strings without touching the shared files. */
+  const NAMESPACES_2_6 = [
+    'warmup', 'courses', 'challenges', 'seasons', 'progress', 'legend',
+    'adminSettings', 'adminSeasons', 'adminChallenges',
+  ] as const;
+
+  it('registers every 2.6 namespace in all four languages', () => {
+    const missing = NAMESPACES_2_6.flatMap((ns) =>
+      (['en', 'pl', 'de', 'es'] as const).filter((lang) => !i18n.hasResourceBundle(lang, ns)).map((lang) => `${lang}.${ns}`),
+    );
+    expect(missing).toEqual([]);
+  });
+
   it('registers all four languages with i18next', () => {
     expect(i18n.options.supportedLngs).toEqual(expect.arrayContaining(['en', 'pl', 'de', 'es']));
     for (const lang of TRANSLATED) {

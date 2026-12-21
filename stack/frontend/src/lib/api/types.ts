@@ -141,6 +141,8 @@ export type PublicProfile = {
   following: number;
   /** False for anonymous viewers and for your own profile. */
   isFollowing: boolean;
+  /** Season records, newest first (Task 11). */
+  seasons: ProfileSeason[];
 };
 
 // Insights, achievements and export (docs/SPEC-2.2.md). Mirrors stack/backend/src/results/insights.ts.
@@ -342,3 +344,163 @@ export type EventListing = { upcoming: EventSummary[]; active: EventSummary[]; p
 /** The admin view of an event (the text is always included). */
 export type AdminEvent = EventSummary & { id: number; text: string; createdAt: string };
 export type AdminAnnouncement = Announcement;
+
+// 2.6: warm-up, challenges, seasons, progress reports, system settings. Mirror the backend responses (stack/backend/src).
+
+/** The warm-up streak (UTC days). `today` is true when a verified warm-up was saved today. */
+export type WarmupStreak = Streak & { today: boolean };
+
+export type ChallengeMode = 'time' | 'words' | 'quote' | 'daily' | 'code';
+export type CodeLanguage = 'js' | 'py' | 'rs' | 'go';
+
+/** What a creator sends. There is no text field: the server builds the text (2.6). */
+export interface ChallengeCreateInput {
+  mode: ChallengeMode;
+  mode2?: string;
+  language: Language;
+  codeLanguage?: CodeLanguage;
+  scoreToBeat?: number;
+  expiresInDays?: number;
+}
+
+export interface ChallengeCreated {
+  id: number;
+  slug: string;
+  expiresAt: string;
+}
+
+/** The text a challenge carries. Built by the server once, at creation. */
+export interface ChallengeText {
+  words: string[];
+  breaks?: boolean[];
+  indent?: number[];
+  source?: string;
+  mode2: string;
+}
+
+export interface ChallengeView {
+  slug: string;
+  mode: string;
+  mode2: string;
+  language: string;
+  text: ChallengeText;
+  creator: string;
+  scoreToBeat: number | null;
+  createdAt: string;
+  expiresAt: string;
+  takeable: boolean;
+}
+
+export interface ChallengeTaker {
+  name: string;
+  wpm: number;
+  accuracy: number;
+  createdAt: string;
+}
+
+export interface AdminChallenge {
+  id: number;
+  slug: string;
+  creator: string | null;
+  mode: string;
+  mode2: string;
+  language: string;
+  createdAt: string;
+  expiresAt: string;
+  deletedAt: string | null;
+  takes: number;
+}
+
+export type SeasonStatus = 'scheduled' | 'active' | 'ended';
+export type SeasonTier = 'master' | 'diamond' | 'gold' | 'silver' | 'bronze';
+
+export interface Season {
+  id: number;
+  slug: string;
+  name: string;
+  mode: string;
+  mode2: string;
+  language: string;
+  startsAt: string;
+  endsAt: string | null;
+  status: SeasonStatus;
+}
+
+export interface SeasonListing {
+  current: Season | null;
+  upcoming: Season[];
+  past: Season[];
+}
+
+export interface SeasonBoardEntry {
+  rank: number;
+  name: string;
+  wpm: number;
+  tier: SeasonTier;
+}
+
+export interface SeasonBoard {
+  season: Season;
+  entries: SeasonBoardEntry[];
+}
+
+/** The fields an admin sends to create a season. The slug is made by the server. */
+export interface SeasonInput {
+  name: string;
+  mode: 'time' | 'words' | 'quote' | 'pangram';
+  mode2: string;
+  language: Language;
+  startsAt: string;
+  endsAt?: string | null;
+}
+
+export interface ProgressWeek {
+  week: string;
+  medianWpm: number;
+}
+
+export interface ProgressPersonalBest {
+  mode: string;
+  mode2: string;
+  language: string;
+  wpm: number;
+  createdAt: string;
+}
+
+/** Mirrors stack/backend/src/reports/progress.ts (ProgressReport). */
+export interface ProgressReport {
+  month: string;
+  tests: number;
+  totalTimeMs: number;
+  weeklyMedianWpm: ProgressWeek[];
+  wpmChange: number | null;
+  averageAccuracy: number | null;
+  averageConsistency: number | null;
+  personalBests: ProgressPersonalBest[];
+  modes: Record<string, number>;
+  languages: Record<string, number>;
+}
+
+export type SettingType = 'boolean' | 'integer';
+
+export interface SystemSetting {
+  key: string;
+  label: string;
+  type: SettingType;
+  description: string;
+  default: boolean | number;
+  value: boolean | number;
+  isDefault: boolean;
+  min?: number;
+  max?: number;
+}
+
+/** A season record on a public profile (Task 11). */
+export interface ProfileSeason {
+  slug: string;
+  name: string;
+  tier: SeasonTier;
+  rank: number;
+  wpm: number;
+  endsAt: string | null;
+}

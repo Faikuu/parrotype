@@ -39,6 +39,7 @@ import type {
   MarkReadResult,
   UnreadCount,
   TwoFactorSetupResponse,
+  AdminChallenge, ChallengeCreateInput, ChallengeCreated, ChallengeTaker, ChallengeView, ProgressReport, Season, SeasonBoard, SeasonInput, SeasonListing, SystemSetting, WarmupStreak,
 } from './types';
 
 export const authApi = {
@@ -301,4 +302,57 @@ export const adminApi = {
   // Audit log
   actions: (params: AuditListParams, signal?: AbortSignal) =>
     api<Paged<AdminAuditEntry>>(adminPath(`/actions${query({ ...params })}`), { signal }),
+};
+
+// 2.6 clients. Paths mirror the backend controllers (warmup, challenges, seasons, reports, admin).
+
+export const warmupApi = {
+  /** The signed-in user's warm-up streak (UTC days). */
+  streak: (signal?: AbortSignal) => api<WarmupStreak>('/warmup/streak', { signal }),
+};
+
+export const challengesApi = {
+  create: (input: ChallengeCreateInput) => api<ChallengeCreated>('/challenges', { method: 'POST', ...json(input) }),
+  get: (slug: string, signal?: AbortSignal) =>
+    api<ChallengeView>(`/challenges/${encodeURIComponent(slug)}`, { signal }),
+  takers: (slug: string, signal?: AbortSignal) =>
+    api<ChallengeTaker[]>(`/challenges/${encodeURIComponent(slug)}/takers`, { signal }),
+  remove: (id: number) => api<{ ok: true }>(`/challenges/${id}`, { method: 'DELETE' }),
+};
+
+export const seasonsApi = {
+  /** The current, upcoming and past seasons. */
+  list: (signal?: AbortSignal) => api<SeasonListing>('/seasons', { signal }),
+  leaderboard: (slug: string, signal?: AbortSignal) =>
+    api<SeasonBoard>(`/seasons/${encodeURIComponent(slug)}/leaderboard`, { signal }),
+};
+
+export const progressApi = {
+  /** The signed-in user's report for one month, YYYY-MM (UTC). */
+  month: (month: string, signal?: AbortSignal) =>
+    api<ProgressReport>(`/reports/progress?month=${encodeURIComponent(month)}`, { signal }),
+};
+
+export const settingsApi = {
+  /** Every system setting, with its default and current value (admin). */
+  list: (signal?: AbortSignal) => api<SystemSetting[]>('/admin/settings', { signal }),
+  update: (key: string, value: boolean | number) =>
+    api<SystemSetting>(`/admin/settings/${encodeURIComponent(key)}`, { method: 'PATCH', ...json({ value }) }),
+  reset: (key: string) => api<SystemSetting>(`/admin/settings/${encodeURIComponent(key)}/reset`, { method: 'POST' }),
+};
+
+export const adminSeasonsApi = {
+  list: (params: PageParams, signal?: AbortSignal) =>
+    api<Paged<Season>>(adminPath(`/seasons${query({ ...params })}`), { signal }),
+  create: (input: SeasonInput) => api<Season>(adminPath('/seasons'), { method: 'POST', ...json(input) }),
+  update: (id: number, input: Partial<SeasonInput>) =>
+    api<Season>(adminPath(`/seasons/${id}`), { method: 'PATCH', ...json(input) }),
+  start: (id: number) => api<Season>(adminPath(`/seasons/${id}/start`), { method: 'POST' }),
+  end: (id: number) => api<Season>(adminPath(`/seasons/${id}/end`), { method: 'POST' }),
+  remove: (id: number) => api<{ ok: true }>(adminPath(`/seasons/${id}`), { method: 'DELETE' }),
+};
+
+export const adminChallengesApi = {
+  list: (params: PageParams & { q?: string }, signal?: AbortSignal) =>
+    api<Paged<AdminChallenge>>(adminPath(`/challenges${query({ ...params })}`), { signal }),
 };
