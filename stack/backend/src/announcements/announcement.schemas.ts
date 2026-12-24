@@ -15,7 +15,7 @@ const messageSchema = z
 
 const announcementFields = {
   message: messageSchema,
-  level: z.enum(ANNOUNCEMENT_LEVELS, { errorMap: () => ({ message: 'level must be info or warning' }) }),
+  level: z.enum(ANNOUNCEMENT_LEVELS, { error: 'level must be info or warning' }),
   startsAt: isoDateSchema,
   /** null (or left out) means the announcement has no end. */
   endsAt: isoDateSchema.nullable(),
@@ -29,6 +29,9 @@ export const announcementCreateSchema = z
     endsAt: announcementFields.endsAt.optional(),
   })
   .superRefine((body, ctx) => {
+    // zod 4 runs object checks even when a field failed, so skip the window check unless the dates parsed.
+    if (!(body.startsAt instanceof Date)) return;
+    if (body.endsAt !== undefined && body.endsAt !== null && !(body.endsAt instanceof Date)) return;
     const problem = windowProblem(body.startsAt, body.endsAt ?? null);
     if (problem) ctx.addIssue({ code: z.ZodIssueCode.custom, message: problem, path: ['endsAt'] });
   });
