@@ -22,6 +22,9 @@ config:
   # Required with mailTransport=smtp, for example smtp://user:password@mail.example.com:587 (smtps:// for port 465).
   # Stored in the Secret, not in the ConfigMap. Set it here or, better, put SMTP_URL in secrets.existingSecret.
   smtpUrl: ""
+  # Optional, for more than one API replica. Example: redis://user:password@redis.example.internal:6379 (rediss:// for TLS).
+  # Stored in the Secret. Leave empty when redis.enabled=true, which builds the URL for the in-cluster Redis.
+  redisUrl: ""
   mailFrom: "ParroType <no-reply@localhost>"
 
 secrets:
@@ -41,12 +44,15 @@ api:
     tag: ""
     pullPolicy: IfNotPresent
   replicas: 1
+  # Runs `prisma migrate deploy` in a Helm hook Job (pre-upgrade and post-install), not in every API pod. Keep true
+  # when replicas is above 1. Set false to let the API migrate at startup, as before.
+  migrations:
+    job: true
   port: 3000
   # Number of reverse proxies in front of the API. The Ingress is one, so the rate limiter keys on the client address
   # from X-Forwarded-For. Keep 1 when the chart's Ingress is used.
   trustProxy: 1
-  # Lets the API run migrations at startup on a cold database. Migrations run in the API container
-  # (`prisma migrate deploy`), so keep replicas at 1 for the first start or use a rolling update.
+  # Gives a cold start time: the API waits for migrations (the Job, or its own startup when migrations.job is false).
   startupProbe:
     failureThreshold: 60
     periodSeconds: 5
@@ -104,6 +110,23 @@ postgresql:
       memory: 128Mi
     limits:
       memory: 512Mi
+
+# Redis, optional. It holds the rate limits and race rooms so several API replicas can share them. Without it the API
+# keeps them in memory, which is correct for one replica only. The chart refuses more than one replica without Redis.
+# enabled=true runs one Redis pod without persistence: rate-limit counts and open races are lost on a restart, which
+# is acceptable for both. For a managed Redis set enabled=false and config.redisUrl instead.
+redis:
+  enabled: false
+  image:
+    repository: redis
+    tag: 7-alpine
+    pullPolicy: IfNotPresent
+  resources:
+    requests:
+      cpu: 10m
+      memory: 32Mi
+    limits:
+      memory: 128Mi
 
 # Used only when postgresql.enabled=false and secrets.existingSecret is empty, for example:
 # postgresql://parrotype:<password>@db.example.internal:5432/parrotype

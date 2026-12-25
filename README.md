@@ -113,6 +113,10 @@ The app is served at http://localhost:8080. Only the web container is exposed. I
 
 `deploy/helm/parrotype` is a Helm chart for the API, the web app, an optional PostgreSQL and an Ingress that serves them from one host. It needs an Ingress controller and two images pushed to a registry. See [deploy/helm/parrotype/README.md](deploy/helm/parrotype/README.md).
 
+### Several API servers
+
+Rate limits and open races live in memory by default, which is correct for one API server. To run more, set `REDIS_URL` (or `redis.enabled=true` in the chart, or `config.redisUrl`). Redis then holds both, so any server can serve any race. Without Redis the chart refuses more than one API replica. Migrations run once in a Helm Job, not in every pod. Redis data is ephemeral: a restart clears the rate limits and open races.
+
 ## Security notes
 
 - Sessions are HS256 JWTs in an httpOnly, SameSite=Lax cookie (`Secure` in production). Tokens are verified on every request and carry only the user id, name and a token version. Logging out bumps the version, which revokes every token issued before.

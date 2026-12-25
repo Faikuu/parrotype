@@ -14,7 +14,7 @@ export class AdminRacesController {
 
   @Get()
   @RequirePermissions('races.read')
-  list(): RoomSummary[] {
+  list(): Promise<RoomSummary[]> {
     return this.admin.listRaces();
   }
 
