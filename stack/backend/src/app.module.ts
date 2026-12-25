@@ -8,6 +8,7 @@ import { AuthModule } from './auth/auth.module';
 import { DailyModule } from './daily/daily.module';
 import { EventsModule } from './events/events.module';
 import { HealthController } from './health/health.controller';
+import { VersionController } from './version/version.controller';
 import { LeaderboardModule } from './leaderboard/leaderboard.module';
 import { NotificationsModule } from './notifications/notifications.module';
 import { PermissionsModule } from './permissions/permissions.module';
@@ -45,7 +46,7 @@ import { UsersModule } from './users/users.module';
     AnnouncementsModule,
     EventsModule,
   ],
-  controllers: [HealthController],
+  controllers: [HealthController, VersionController],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
 })
 export class AppModule {}
