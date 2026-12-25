@@ -153,6 +153,11 @@ describe('ParroType API (e2e)', () => {
       expect.objectContaining({ rank: 1, name: 'e2e_typist', wpm: 80 }),
     ]);
   });
+  it('GET /api/version answers with build metadata', async () => {
+    const res = await request(app.getHttpServer()).get('/api/version').expect(200);
+    expect(res.body).toEqual({ version: expect.any(String), commit: expect.any(String) });
+  });
+
   it('GET /api/health/ready answers 200 while the database is up', async () => {
     const res = await request(app.getHttpServer()).get('/api/health/ready').expect(200);
     expect(res.body).toEqual({ ok: true, db: 'ok' });
