@@ -1,0 +1,82 @@
+{{- if .Values.api.migrations.job }}
+{{- /*
+Applies the database migrations once per install or upgrade, before the API pods are rolled out on an upgrade. The
+API pods start with RUN_MIGRATIONS=0 in this mode, so several replicas never race to migrate the same database.
+*/ -}}
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ include "parrotype.fullname" . }}-migrate
+  labels:
+    {{- include "parrotype.labels" . | nindent 4 }}
+    app.kubernetes.io/component: migrate
+  annotations:
+    "helm.sh/hook": post-install,pre-upgrade
+    "helm.sh/hook-weight": "0"
+    "helm.sh/hook-delete-policy": before-hook-creation,hook-succeeded
+spec:
+  backoffLimit: 3
+  template:
+    metadata:
+      labels:
+        {{- include "parrotype.labels" . | nindent 8 }}
+        app.kubernetes.io/component: migrate
+    spec:
+      restartPolicy: Never
+      serviceAccountName: {{ include "parrotype.serviceAccountName" . }}
+      securityContext:
+        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      initContainers:
+        - name: wait-for-database
+          image: {{ include "parrotype.apiImage" . }}
+          imagePullPolicy: {{ .Values.api.image.pullPolicy }}
+          command:
+            - node
+            - -e
+            - |
+              const net = require('net');
+              const url = new URL(process.env.DATABASE_URL);
+              const port = Number(url.port || 5432);
+              const attempt = () => {
+                const socket = net.connect(port, url.hostname);
+                socket.on('connect', () => { socket.end(); console.log('database reachable'); process.exit(0); });
+                socket.on('error', () => setTimeout(attempt, 2000));
+              };
+              attempt();
+          env:
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "parrotype.secretName" . }}
+                  key: DATABASE_URL
+          securityContext:
+            {{- toYaml .Values.containerSecurityContext | nindent 12 }}
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 64Mi
+      containers:
+        - name: migrate
+          image: {{ include "parrotype.apiImage" . }}
+          imagePullPolicy: {{ .Values.api.image.pullPolicy }}
+          command: ["node", "scripts/prisma.mjs", "migrate", "deploy"]
+          envFrom:
+            - configMapRef:
+                name: {{ include "parrotype.fullname" . }}-config
+          env:
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "parrotype.secretName" . }}
+                  key: DATABASE_URL
+          securityContext:
+            {{- toYaml .Values.containerSecurityContext | nindent 12 }}
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              memory: 384Mi
+{{- end }}

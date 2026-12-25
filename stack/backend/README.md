@@ -164,6 +164,14 @@ Existing installs from before 2.5: add `TOTP_ENCRYPTION_KEY` to `.env` before st
 - `RACE_COUNTDOWN_MS` (default 3000, max 10000) sets the countdown. The e2e test lowers it.
 - `RACE_MAX_SOCKETS_PER_IP` (default 10), `RACE_JOIN_TIMEOUT_MS` (default 10000) and `RACE_HEARTBEAT_MS` (default 25000) set the socket limits. The e2e test and manual checks lower them.
 
+## Shared state (Redis)
+
+Set `REDIS_URL` (redis:// or rediss://) to share state between several API servers: the rate limits and the race rooms. Without it both stay in memory, which is correct for one server only. `REDIS_PREFIX` is prepended to every key (empty by default).
+
+The race room rules are the same either way. Each server keeps its own WebSocket connections, and the servers tell each other about room changes and closed rooms over a Redis channel. The room state is saved in Redis, and a short sweep (every 250 ms per server) applies the countdown, time limit, disconnect grace and expiry, so a room is handled by one server at a time.
+
+Tests: `REDIS_TEST_URL` runs the Redis storage and the two-server room tests. `REDIS_URL` runs the end-to-end suite with Redis (each test file gets its own key prefix). Both need a reachable Redis.
+
 ## Docker
 `docker-compose.yml` in the repo root runs PostgreSQL 16, the API (`stack/backend/Dockerfile`) and the web app (`stack/frontend/Dockerfile`, nginx, which proxies `/api` to the API).
 

@@ -87,7 +87,16 @@ To manage the secrets yourself (for example with External Secrets or Sealed Secr
   (`postgresql.persistence.size`, `storageClass`). It is fine for a single site. Back the volume up.
 - **External:** set `postgresql.enabled=false` and either `externalDatabaseUrl`, or put `DATABASE_URL` in `secrets.existingSecret`.
 
-The API applies its migrations when it starts (`prisma migrate deploy`). A new schema version is applied by the next rollout.
+Migrations (`prisma migrate deploy`) run in a Helm hook Job, once per install and before each upgrade. The API pods do not migrate themselves while `api.migrations.job` is `true` (the default). Set it to `false` to let each API pod migrate at startup, as before.
+
+## 4a. Several API replicas
+
+Rate limits and open races are kept in memory per pod unless Redis is set. Pick one:
+
+- `redis.enabled=true`: the chart runs one Redis pod with no persistence (counts and open races are lost on a restart).
+- `config.redisUrl=redis://...` (or `rediss://`): an external Redis, stored in the Secret.
+
+Without either, `api.replicas` above 1 fails the install with a message. The chart cannot see keys in `secrets.existingSecret`, so a `REDIS_URL` placed only there does not satisfy this check: set `redis.enabled` or `config.redisUrl` too.
 
 ## 5. Email
 
@@ -109,7 +118,9 @@ The common settings are documented in `values.yaml`. The ones you will most ofte
 | `appUrl` | derived from the Ingress host | Public address of the web app. Used in account emails and as the CORS origin. |
 | `api.image.repository` / `web.image.repository` | empty (required) | Your registry paths. |
 | `api.image.tag` / `web.image.tag` | chart `appVersion` | Image tags. |
-| `api.replicas` / `web.replicas` | 1 | Keep the API at 1 until you have checked migrations. |
+| `api.replicas` / `web.replicas` | 1 | The API needs Redis (see 4a) above 1. |
+| `api.migrations.job` | true | Run migrations in a Helm Job, not in each API pod. |
+| `redis.enabled`, `config.redisUrl` | false, empty | Shared store for rate limits and races (see 4a). |
 | `ingress.enabled`, `ingress.className`, `ingress.hosts`, `ingress.tls`, `ingress.annotations` | off | Routing. |
 | `postgresql.persistence.size`, `postgresql.persistence.storageClass` | 5Gi, cluster default | Database volume. |
 | `config.mailTransport`, `config.mailFrom` | `console`, the default sender | Account email. |
@@ -132,5 +143,5 @@ yourself (`kubectl -n parrotype delete pvc -l app.kubernetes.io/instance=parroty
 - **Ingress is required** for the app to work from outside the cluster. The web container's own `/api` proxy (`stack/frontend/nginx.conf`)
   points at a host named `api`, which only resolves under Docker Compose, so the chart does not use it.
 - **PostgreSQL only.** MySQL and SQLite are not supported by the chart.
-- **Migrations run at API start.** Keep `api.replicas` at 1 for the first start of a new version, or use a rolling update.
+- **Redis data is ephemeral.** The in-cluster Redis keeps nothing across a restart, so rate-limit counts and open races are lost. Use an external Redis with persistence if that matters.
 - **No autoscaling, network policies or pod disruption budgets** are included. Add them with your own tooling if you need them.

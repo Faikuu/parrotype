@@ -5,6 +5,9 @@ import { RACE_OPTIONS, RACE_SOCKET_LIMITS, raceCountdownMs, raceSocketLimits } f
 import { RacesController } from './races.controller';
 import { RacesGateway } from './races.gateway';
 import { RoomService } from './room.service';
+import { MemoryRoomStore, RedisRoomStore, ROOM_STORE, type RoomStore } from './room-store';
+import { appKeyPrefix, REDIS } from '../redis/redis.module';
+import type Redis from 'ioredis';
 
 @Module({
   imports: [AuthModule, UserEventsModule],
@@ -15,6 +18,13 @@ import { RoomService } from './room.service';
     {
       provide: RACE_OPTIONS,
       useFactory: () => ({ clock: () => Date.now(), countdownMs: raceCountdownMs() }),
+    },
+    {
+      // Shared through Redis when REDIS_URL is set, otherwise kept in this process.
+      provide: ROOM_STORE,
+      inject: [REDIS],
+      useFactory: (redis: Redis | null): RoomStore =>
+        redis ? new RedisRoomStore(redis, appKeyPrefix()) : new MemoryRoomStore(),
     },
     {
       provide: RACE_SOCKET_LIMITS,

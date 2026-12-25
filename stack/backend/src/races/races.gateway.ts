@@ -159,7 +159,12 @@ export class RacesGateway implements OnModuleInit, OnModuleDestroy, OnGatewayCon
     conn.closed = true;
     this.clearJoinTimer(conn);
     this.limiter.release(conn.ip);
-    this.rooms.disconnect(conn.id);
+    this.settleRoom(this.rooms.disconnect(conn.id));
+  }
+
+  /** Room calls made from a close or an eviction have nobody to answer, so a failure is only logged. */
+  private settleRoom(pending: Promise<void>): void {
+    pending.catch((err: unknown) => this.logger.warn(err instanceof Error ? err.message : String(err)));
   }
 
   private clearJoinTimer(conn: Conn): void {
@@ -188,7 +193,7 @@ export class RacesGateway implements OnModuleInit, OnModuleDestroy, OnGatewayCon
   private evict(conn: Conn): void {
     conn.closed = true;
     this.clearJoinTimer(conn);
-    this.rooms.disconnect(conn.id);
+    this.settleRoom(this.rooms.disconnect(conn.id));
     this.closeConn(conn, 1008, 'Account suspended');
   }
 
@@ -302,7 +307,7 @@ export class RacesGateway implements OnModuleInit, OnModuleDestroy, OnGatewayCon
         }
         // The check above awaited: the socket may have been closed (a ban) in the meantime.
         if (conn.closed) return;
-        const joined = this.rooms.join(msg.room, conn.id, { user, guestName: msg.name }, msg.token);
+        const joined = await this.rooms.join(msg.room, conn.id, { user, guestName: msg.name }, msg.token);
         this.clearJoinTimer(conn);
         this.sendTo(conn, { type: 'joined', you: joined.playerId, token: joined.token });
         // The join already scheduled a room update. Scheduling again covers a repeated join.
@@ -313,13 +318,13 @@ export class RacesGateway implements OnModuleInit, OnModuleDestroy, OnGatewayCon
         await this.rooms.start(conn.id);
         return;
       case 'progress':
-        this.rooms.progress(conn.id, msg.chars, msg.wpm);
+        await this.rooms.progress(conn.id, msg.chars, msg.wpm);
         return;
       case 'finish':
-        this.rooms.finish(conn.id, msg.accuracy);
+        await this.rooms.finish(conn.id, msg.accuracy);
         return;
       case 'leave':
-        this.rooms.leave(conn.id);
+        await this.rooms.leave(conn.id);
         return;
     }
   }
@@ -337,19 +342,19 @@ export class RacesGateway implements OnModuleInit, OnModuleDestroy, OnGatewayCon
     const timer = setTimeout(() => {
       const current = this.sends.get(roomId);
       if (current) current.timer = null;
-      this.broadcast(roomId);
+      void this.broadcast(roomId).catch((err: unknown) => this.logger.warn(String(err)));
     }, wait);
     timer.unref();
     send.timer = timer;
   }
 
-  private broadcast(roomId: string): void {
+  private async broadcast(roomId: string): Promise<void> {
     const send = this.sends.get(roomId);
     if (send) send.last = Date.now();
-    const view = this.rooms.view(roomId);
+    const view = await this.rooms.view(roomId);
     if (!view) return;
     const payload = JSON.stringify({ type: 'room', room: view } satisfies ServerMessage);
-    for (const connId of this.rooms.memberConnIds(roomId)) {
+    for (const connId of await this.rooms.memberConnIds(roomId)) {
       const conn = this.connsById.get(connId);
       if (conn) this.sendRaw(conn, payload);
     }

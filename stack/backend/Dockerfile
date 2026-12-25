@@ -55,5 +55,5 @@ EXPOSE 3000
 HEALTHCHECK --interval=15s --timeout=3s --start-period=30s --retries=3 \
   CMD wget -q -O /dev/null http://127.0.0.1:3000/api/health || exit 1
 
-# Apply pending migrations, then start the server (exec, so the server gets the stop signals).
-CMD ["sh", "-c", "node scripts/prisma.mjs migrate deploy && exec node dist/main"]
+# Apply pending migrations (unless RUN_MIGRATIONS=0, when a Job does it), then start the server (exec, so the server gets the stop signals).
+CMD ["sh", "-c", "if [ \"${RUN_MIGRATIONS:-1}\" = \"1\" ]; then node scripts/prisma.mjs migrate deploy; fi && exec node dist/main"]
