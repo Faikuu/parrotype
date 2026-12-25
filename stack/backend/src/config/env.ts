@@ -73,7 +73,7 @@ const envSchema = z
   .object({
     DATABASE_PROVIDER: z
       .enum(DATABASE_PROVIDERS, {
-        errorMap: () => ({ message: `must be one of ${DATABASE_PROVIDERS.join(', ')}` }),
+        error: `must be one of ${DATABASE_PROVIDERS.join(', ')}`,
       })
       .default('sqlite'),
     DATABASE_URL: z.string().min(1, 'DATABASE_URL is required'),
@@ -82,19 +82,22 @@ const envSchema = z
       .min(MIN_JWT_SECRET_LENGTH, `JWT_SECRET must be at least ${MIN_JWT_SECRET_LENGTH} characters`)
       .superRefine((secret, ctx) => {
         const problem = jwtSecretProblem(secret);
-        if (problem) ctx.addIssue({ code: z.ZodIssueCode.custom, message: problem });
+        if (problem) ctx.addIssue({ code: 'custom', message: problem });
       }),
     /** Key material for the AES-256-GCM encryption of TOTP secrets (the key itself is sha256 of this value). */
     TOTP_ENCRYPTION_KEY: z
-      .string({ required_error: 'TOTP_ENCRYPTION_KEY is required. ' + GENERATE_HINT })
+      .string({
+        error: (issue) =>
+          issue.input === undefined ? 'TOTP_ENCRYPTION_KEY is required. ' + GENERATE_HINT : undefined,
+      })
       .min(MIN_TOTP_KEY_LENGTH, `TOTP_ENCRYPTION_KEY must be at least ${MIN_TOTP_KEY_LENGTH} characters`)
       .superRefine((key, ctx) => {
         const problem = totpKeyProblem(key);
-        if (problem) ctx.addIssue({ code: z.ZodIssueCode.custom, message: problem });
+        if (problem) ctx.addIssue({ code: 'custom', message: problem });
       }),
     MAIL_TRANSPORT: z
       .enum(MAIL_TRANSPORTS, {
-        errorMap: () => ({ message: `must be one of ${MAIL_TRANSPORTS.join(', ')}` }),
+        error: `must be one of ${MAIL_TRANSPORTS.join(', ')}`,
       })
       .default('console'),
     /** Required when MAIL_TRANSPORT=smtp. Checked below. */
@@ -121,14 +124,14 @@ const envSchema = z
     const rule = URL_RULES[e.DATABASE_PROVIDER];
     if (!rule.matches(e.DATABASE_URL)) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: 'custom',
         path: ['DATABASE_URL'],
         message: `does not match DATABASE_PROVIDER=${e.DATABASE_PROVIDER} (expected a URL like ${rule.example})`,
       });
     }
     if (e.TOTP_ENCRYPTION_KEY === e.JWT_SECRET) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: 'custom',
         path: ['TOTP_ENCRYPTION_KEY'],
         message: 'TOTP_ENCRYPTION_KEY must differ from JWT_SECRET',
       });
@@ -136,13 +139,13 @@ const envSchema = z
     if (e.MAIL_TRANSPORT === 'smtp') {
       if (!e.SMTP_URL) {
         ctx.addIssue({
-          code: z.ZodIssueCode.custom,
+          code: 'custom',
           path: ['SMTP_URL'],
           message: 'SMTP_URL is required when MAIL_TRANSPORT=smtp (e.g. smtp://user:password@mail.example.com:587)',
         });
       } else if (!parseUrlWith(e.SMTP_URL, ['smtp:', 'smtps:'])) {
         ctx.addIssue({
-          code: z.ZodIssueCode.custom,
+          code: 'custom',
           path: ['SMTP_URL'],
           message: 'SMTP_URL must be a smtp:// or smtps:// URL',
         });

@@ -35,6 +35,8 @@ export const eventCreateSchema = z
     endsAt: isoDateSchema,
   })
   .superRefine((body, ctx) => {
+    // zod 4 runs object checks even when a field failed, so skip the window check unless both dates parsed.
+    if (!(body.startsAt instanceof Date) || !(body.endsAt instanceof Date)) return;
     const problem = eventWindowProblem(body.startsAt, body.endsAt);
     if (problem) ctx.addIssue({ code: z.ZodIssueCode.custom, message: problem, path: ['endsAt'] });
   });

@@ -5,6 +5,12 @@ import { PrismaService } from '../prisma/prisma.service';
 import type { PermissionsService } from '../permissions/permissions.service';
 import { AuthService } from './auth.service';
 
+// Login tickets are signed with the JWT secret from the environment. Stub the
+// config so this spec doesn't depend on the variables being set in the shell.
+jest.mock('../config/env', () => ({
+  getEnv: () => ({ JWT_SECRET: 'unit-jwt-secret-material-that-is-long-enough-1234' }),
+}));
+
 // Wrap compare so a test can assert it ran, without changing its behaviour.
 jest.mock('bcrypt', () => {
   const actual = jest.requireActual<typeof import('bcrypt')>('bcrypt');
