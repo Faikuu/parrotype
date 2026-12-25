@@ -29,6 +29,14 @@ services:
       timeout: 3s
       retries: 20
 
+  # Optional shared store for rate limits and races. Start it with `docker compose --profile redis up -d` and set
+  # REDIS_URL=redis://redis:6379 in the .env file. Without it the API keeps both in memory, which is fine for one API container.
+  redis:
+    image: redis:7-alpine
+    profiles: ["redis"]
+    restart: unless-stopped
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+
   api:
     build:
       context: .
@@ -47,6 +55,7 @@ services:
       APP_URL: ${APP_URL:-http://localhost:8080}
       MAIL_TRANSPORT: ${MAIL_TRANSPORT:-console}
       SMTP_URL: ${SMTP_URL:-}
+      REDIS_URL: ${REDIS_URL:-}
       MAIL_FROM: "${MAIL_FROM:-ParroType <no-reply@localhost>}"
       CORS_ORIGINS: http://localhost:8080
       # Cookies are Secure only when this is true. Keep false for plain http://localhost, where the browser would drop

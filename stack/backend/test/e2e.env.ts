@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { join, resolve } from 'node:path';
 
 /** Default e2e database: a SQLite file of its own, never dev.db. */
@@ -30,6 +31,11 @@ export function applyE2eEnv(): void {
   process.env.MAIL_TRANSPORT = 'console';
   process.env.APP_URL = 'http://localhost:5173';
   process.env.TOTP_ENCRYPTION_KEY = 'e2e-only-totp-key-that-is-long-enough-and-differs';
+  // With REDIS_URL set, each test file gets its own key prefix, so its rate limits and races start empty.
+  if (process.env.REDIS_URL) {
+    process.env.REDIS_PREFIX = `e2e-${randomBytes(6).toString('hex')}:`;
+    process.env.REDIS_ISOLATE_APPS = '1';
+  }
 }
 
 function providerFromUrl(url: string): string {

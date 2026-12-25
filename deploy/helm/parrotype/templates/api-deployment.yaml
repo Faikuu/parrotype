@@ -1,3 +1,6 @@
+{{- if and (gt (int .Values.api.replicas) 1) (not (or .Values.redis.enabled .Values.config.redisUrl)) }}
+{{- fail "api.replicas above 1 needs a shared store: set redis.enabled=true, or config.redisUrl to an external Redis." }}
+{{- end }}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -91,6 +94,15 @@ spec:
                   name: {{ include "parrotype.secretName" . }}
                   key: SMTP_URL
                   optional: true
+            - name: REDIS_URL
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "parrotype.secretName" . }}
+                  key: REDIS_URL
+                  optional: true
+            # The migrations run in the Job (templates/migrate-job.yaml) when migrations.job is true.
+            - name: RUN_MIGRATIONS
+              value: {{ ternary "0" "1" .Values.api.migrations.job | quote }}
             {{- with .Values.api.extraEnv }}
             {{- toYaml . | nindent 12 }}
             {{- end }}

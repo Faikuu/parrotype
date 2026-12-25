@@ -52,6 +52,10 @@ app.kubernetes.io/component: {{ .component }}
 {{- end }}
 {{- end }}
 
+{{- define "parrotype.redisName" -}}
+{{- printf "%s-redis" (include "parrotype.fullname" .) | trunc 63 | trimSuffix "-" }}
+{{- end }}
+
 {{- define "parrotype.serviceAccountName" -}}
 {{- if .Values.serviceAccount.create }}
 {{- default (include "parrotype.fullname" .) .Values.serviceAccount.name }}

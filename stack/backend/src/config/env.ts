@@ -119,6 +119,14 @@ const envSchema = z
     COOKIE_SECURE: z.enum(['true', 'false']).optional(),
     /** Number of reverse proxies in front of the API. 0 means connections come straight from the client. */
     TRUST_PROXY: z.coerce.number().int().min(0).default(0),
+    /** Optional. Set it to share rate limits and race rooms between several API servers. */
+    /** Prefix for every Redis key this app writes. Empty in production; tests use a unique one per file. */
+    REDIS_PREFIX: z.string().max(64).regex(/^[A-Za-z0-9:_-]*$/, 'REDIS_PREFIX may only use letters, digits, : _ and -').default(''),
+    REDIS_URL: z
+      .string()
+      .trim()
+      .refine((v) => v === '' || parseUrlWith(v, ['redis:', 'rediss:']) !== null, 'REDIS_URL must be a redis:// or rediss:// URL')
+      .optional(),
   })
   .superRefine((e, ctx) => {
     const rule = URL_RULES[e.DATABASE_PROVIDER];
@@ -166,6 +174,10 @@ export interface Env {
   APP_URL: string;
   PORT: number;
   NODE_ENV: 'development' | 'test' | 'production';
+  /** Set when REDIS_URL is configured, null otherwise. Without it, limits and races stay in memory (one server only). */
+  REDIS_URL: string | null;
+  /** Prepended to every Redis key (empty by default). */
+  REDIS_PREFIX: string;
   corsOrigins: string[];
   cookieSecure: boolean;
   trustProxy: number;
@@ -192,6 +204,8 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
     APP_URL: e.APP_URL.replace(/\/+$/, ''),
     PORT: e.PORT,
     NODE_ENV: e.NODE_ENV,
+    REDIS_URL: e.REDIS_URL ? e.REDIS_URL : null,
+    REDIS_PREFIX: e.REDIS_PREFIX,
     corsOrigins: e.CORS_ORIGINS.split(',').map((o) => o.trim()).filter(Boolean),
     cookieSecure: e.COOKIE_SECURE !== undefined
       ? e.COOKIE_SECURE === 'true'

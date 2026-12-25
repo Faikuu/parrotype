@@ -127,7 +127,7 @@ export class AdminService {
       users: { total: usersTotal, new7d: usersNew, banned: usersBanned },
       results: { total: resultsTotal, today: resultsToday, last7d: resultsWeek },
       reports: { open: openReports },
-      races: { rooms: this.rooms.roomCount, players: this.rooms.playerCount },
+      races: { rooms: await this.rooms.roomCount(), players: await this.rooms.playerCount() },
       signupsByDay: countByDay(signups.map((u) => u.createdAt), now),
       resultsByDay: countByDay(results.map((r) => r.createdAt), now),
     };
@@ -286,7 +286,7 @@ export class AdminService {
    * The room is not a database row, so the AdminAction is written after the close, in its own transaction.
    */
   async closeRace(admin: AuthUser, roomId: string): Promise<{ ok: true }> {
-    if (!this.rooms.closeRoom(roomId, 'moderator')) throw new NotFoundException('No race with that id');
+    if (!(await this.rooms.closeRoom(roomId, 'moderator'))) throw new NotFoundException('No race with that id');
     await this.prisma.writeTx((tx) =>
       tx.adminAction.create({ data: { adminId: admin.id, action: 'race_close', target: `race:${roomId}` } }),
     );
@@ -294,7 +294,7 @@ export class AdminService {
   }
 
   /** Live race rooms, newest first. */
-  listRaces(): RoomSummary[] {
+  listRaces(): Promise<RoomSummary[]> {
     return this.rooms.list();
   }
 
