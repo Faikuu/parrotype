@@ -153,4 +153,9 @@ describe('ParroType API (e2e)', () => {
       expect.objectContaining({ rank: 1, name: 'e2e_typist', wpm: 80 }),
     ]);
   });
+  it('GET /api/health/ready answers 200 while the database is up', async () => {
+    const res = await request(app.getHttpServer()).get('/api/health/ready').expect(200);
+    expect(res.body).toEqual({ ok: true, db: 'ok' });
+  });
+
 });

@@ -117,7 +117,7 @@ spec:
             failureThreshold: {{ .Values.api.startupProbe.failureThreshold }}
           readinessProbe:
             httpGet:
-              path: /api/health
+              path: /api/health/ready
               port: http
             periodSeconds: 10
             timeoutSeconds: 3
