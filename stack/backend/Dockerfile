@@ -32,9 +32,14 @@ RUN npm run prisma:generate --workspace stack/backend
 
 FROM base AS runtime
 ARG DATABASE_PROVIDER=postgresql
+# Build metadata for GET /api/version. Pass with --build-arg APP_VERSION=... --build-arg GIT_SHA=...
+ARG APP_VERSION=unknown
+ARG GIT_SHA=unknown
 ENV NODE_ENV=production \
     PORT=3000 \
     DATABASE_PROVIDER=${DATABASE_PROVIDER} \
+    APP_VERSION=${APP_VERSION} \
+    GIT_SHA=${GIT_SHA} \
     PRISMA_HIDE_UPDATE_MESSAGE=1 \
     CHECKPOINT_DISABLE=1
 WORKDIR /app/stack/backend
