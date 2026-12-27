@@ -1,4 +1,5 @@
-import { ConflictException, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { ConflictException, Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import type Redis from 'ioredis';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import type { AuthUser } from '../auth/jwt-auth.guard';
@@ -8,6 +9,8 @@ import { countByDay, daysAgo, startOfUtcDay, windowStart, type DayCount } from '
 import { suspiciousWhere } from './suspicious';
 import { RoomService, type RoomSummary } from '../races/room.service';
 import { NotificationsService } from '../notifications/notifications.service';
+import { REDIS } from '../redis/redis.module';
+import { checkRedis, sharedStateMode, type RedisHealth, type SharedStateMode } from '../redis/redis-health';
 import type { ActionsQuery, ReportStatus, ResultsQuery } from './admin.schemas';
 
 /** Results shown per reported user. */
@@ -19,6 +22,8 @@ export interface AdminStats {
   results: { total: number; today: number; last7d: number };
   reports: { open: number };
   races: { rooms: number; players: number };
+  /** Where rate limits and race rooms live, and whether Redis answers now. */
+  sharedState: { mode: SharedStateMode; redis: RedisHealth };
   signupsByDay: DayCount[];
   resultsByDay: DayCount[];
 }
@@ -103,6 +108,7 @@ export class AdminService {
     private readonly prisma: PrismaService,
     private readonly rooms: RoomService,
     private readonly notifications: NotificationsService,
+    @Inject(REDIS) private readonly redis: Redis | null,
   ) {}
 
   /**
@@ -128,6 +134,7 @@ export class AdminService {
       results: { total: resultsTotal, today: resultsToday, last7d: resultsWeek },
       reports: { open: openReports },
       races: { rooms: await this.rooms.roomCount(), players: await this.rooms.playerCount() },
+      sharedState: { mode: sharedStateMode(this.redis), redis: await checkRedis(this.redis) },
       signupsByDay: countByDay(signups.map((u) => u.createdAt), now),
       resultsByDay: countByDay(results.map((r) => r.createdAt), now),
     };
