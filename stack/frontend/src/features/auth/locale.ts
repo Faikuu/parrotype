@@ -19,6 +19,7 @@ export const pagesLocale = {
         recoveryInvalid: 'Enter a recovery code, like xxxx-xxxx.',
         wrong: 'That code didn\'t work. Check it and try again. If it keeps failing, go back and log in again.',
         tooMany: 'Too many attempts. Wait a few minutes and try again.',
+        tooManyWait: 'Too many attempts. Try again in {{seconds}} seconds.',
       },
       forgot: {
         heading: 'Forgot password',
@@ -346,6 +347,7 @@ export const pagesLocale = {
         recoveryInvalid: 'Gib einen Wiederherstellungscode ein, zum Beispiel xxxx-xxxx.',
         wrong: 'Dieser Code hat nicht funktioniert. Prüfe ihn und versuche es erneut. Wenn es weiter nicht klappt, melde dich erneut an.',
         tooMany: 'Zu viele Versuche. Warte ein paar Minuten und versuche es erneut.',
+        tooManyWait: 'Zu viele Versuche. Versuche es in {{seconds}} Sekunden erneut.',
       },
       forgot: {
         heading: 'Passwort vergessen',
@@ -673,6 +675,7 @@ export const pagesLocale = {
         recoveryInvalid: 'Introduce un código de recuperación, como xxxx-xxxx.',
         wrong: 'Ese código no funcionó. Compruébalo e inténtalo de nuevo. Si sigue fallando, vuelve atrás e inicia sesión otra vez.',
         tooMany: 'Demasiados intentos. Espera unos minutos e inténtalo de nuevo.',
+        tooManyWait: 'Demasiados intentos. Vuelve a intentarlo en {{seconds}} segundos.',
       },
       forgot: {
         heading: '¿Olvidaste la contraseña?',
@@ -1000,6 +1003,7 @@ export const pagesLocale = {
         recoveryInvalid: 'Wpisz kod odzyskiwania, np. xxxx-xxxx.',
         wrong: 'Ten kod nie zadziałał. Sprawdź go i spróbuj ponownie. Jeśli to się powtarza, wróć i zaloguj się od nowa.',
         tooMany: 'Za dużo prób. Poczekaj kilka minut i spróbuj ponownie.',
+        tooManyWait: 'Zbyt wiele prób. Spróbuj ponownie za {{seconds}} s.',
       },
       forgot: {
         heading: 'Nie pamiętam hasła',

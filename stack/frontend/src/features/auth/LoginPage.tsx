@@ -222,9 +222,12 @@ function TwoFactorStep({ ticket, target, onBack }: { ticket: string; target: str
   );
 }
 
-function twoFactorErrorText(err: unknown, t: (key: string) => string): string {
+function twoFactorErrorText(err: unknown, t: (key: string, opts?: Record<string, unknown>) => string): string {
   if (err instanceof ApiError) {
     if (err.status === 0) return t('common:networkError');
+    if (err.status === 429 && err.retryAfterSeconds !== null) {
+      return t('auth:twoFactor.tooManyWait', { seconds: err.retryAfterSeconds });
+    }
     if (err.status === 429) return t('auth:twoFactor.tooMany');
     if (err.status === 400 || err.status === 401) return t('auth:twoFactor.wrong');
     return err.message;
