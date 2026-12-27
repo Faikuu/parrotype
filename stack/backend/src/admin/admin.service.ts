@@ -11,6 +11,7 @@ import { RoomService, type RoomSummary } from '../races/room.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { REDIS } from '../redis/redis.module';
 import { checkRedis, sharedStateMode, type RedisHealth, type SharedStateMode } from '../redis/redis-health';
+import { buildInfo, type BuildInfo } from '../version/build-info';
 import type { ActionsQuery, ReportStatus, ResultsQuery } from './admin.schemas';
 
 /** Results shown per reported user. */
@@ -24,6 +25,8 @@ export interface AdminStats {
   races: { rooms: number; players: number };
   /** Where rate limits and race rooms live, and whether Redis answers now. */
   sharedState: { mode: SharedStateMode; redis: RedisHealth };
+  /** The release this process runs (APP_VERSION and GIT_SHA). */
+  build: BuildInfo;
   signupsByDay: DayCount[];
   resultsByDay: DayCount[];
 }
@@ -135,6 +138,7 @@ export class AdminService {
       reports: { open: openReports },
       races: { rooms: await this.rooms.roomCount(), players: await this.rooms.playerCount() },
       sharedState: { mode: sharedStateMode(this.redis), redis: await checkRedis(this.redis) },
+      build: buildInfo(),
       signupsByDay: countByDay(signups.map((u) => u.createdAt), now),
       resultsByDay: countByDay(results.map((r) => r.createdAt), now),
     };
