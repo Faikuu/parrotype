@@ -5,12 +5,22 @@ const NETWORK_MESSAGE = "Couldn't reach the server. Check that the backend is ru
 
 export class ApiError extends Error {
   readonly status: number;
+  /** Seconds until a throttled request may be retried (429 only). Null when the server did not say. */
+  readonly retryAfterSeconds: number | null;
 
-  constructor(status: number, message: string) {
+  constructor(status: number, message: string, retryAfterSeconds: number | null = null) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
+    this.retryAfterSeconds = retryAfterSeconds;
   }
+}
+
+/** Parses a Retry-After header given as seconds. Dates and junk give null. */
+export function parseRetryAfter(value: string | null): number | null {
+  if (!value || !/^\d+$/.test(value.trim())) return null;
+  const seconds = Number(value.trim());
+  return Number.isFinite(seconds) ? seconds : null;
 }
 
 export interface ApiOptions {
@@ -53,7 +63,10 @@ async function send(path: string, opts: ApiOptions, accept: string): Promise<Res
     throw new ApiError(0, NETWORK_MESSAGE);
   }
 
-  if (!res.ok) throw new ApiError(res.status, await readErrorMessage(res));
+  if (!res.ok) {
+    const retryAfter = res.status === 429 ? parseRetryAfter(res.headers.get('Retry-After')) : null;
+    throw new ApiError(res.status, await readErrorMessage(res), retryAfter);
+  }
   return res;
 }
 
