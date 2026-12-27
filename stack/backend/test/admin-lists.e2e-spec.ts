@@ -108,13 +108,14 @@ describe('admin dashboard, results and audit lists (e2e)', () => {
       const res = await get('/api/admin/stats', admin).expect(200);
       const body = res.body as Record<string, unknown>;
       expect(Object.keys(body).sort()).toEqual(
-        ['reports', 'races', 'results', 'resultsByDay', 'sharedState', 'signupsByDay', 'users'].sort(),
+        ['build', 'reports', 'races', 'results', 'resultsByDay', 'sharedState', 'signupsByDay', 'users'].sort(),
       );
       expect(body.users).toEqual({ total: expect.any(Number), new7d: expect.any(Number), banned: expect.any(Number) });
       expect(body.results).toEqual({ total: expect.any(Number), today: expect.any(Number), last7d: expect.any(Number) });
       expect(body.reports).toEqual({ open: expect.any(Number) });
       // Rooms live in memory per app; this file opens none.
       expect(body.races).toEqual({ rooms: 0, players: 0 });
+      expect(body.build).toEqual({ version: expect.any(String), commit: expect.any(String) });
       // The e2e run decides this: REDIS_URL set means redis (and a reachable server), otherwise memory and off.
       expect(body.sharedState).toEqual(
         process.env.REDIS_URL ? { mode: 'redis', redis: 'ok' } : { mode: 'memory', redis: 'off' },

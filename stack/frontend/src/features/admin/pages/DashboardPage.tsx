@@ -39,6 +39,10 @@ export default function DashboardPage() {
             />
           </dl>
 
+          <p className="mb-6 text-sm text-sub" data-testid="build-info">
+            {`Build ${query.data.build.version} · ${query.data.build.commit}`}
+          </p>
+
           <div className="grid gap-6 md:grid-cols-2">
             <section aria-labelledby="signups-heading" className="rounded-[10px] bg-surface p-4 md:p-5">
               <h2 id="signups-heading" className="mb-3 text-[1rem] font-medium text-text">
