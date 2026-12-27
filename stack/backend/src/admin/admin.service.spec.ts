@@ -54,7 +54,7 @@ function setup(overrides: {
   const rooms = { roomCount: 0, playerCount: 0, closeRoom: jest.fn(() => false), list: jest.fn(() => []) };
   const notifications = { notifyReportOutcome: jest.fn().mockResolvedValue(undefined) };
   return {
-    service: new AdminService(prisma as unknown as PrismaService, rooms as unknown as RoomService, notifications as unknown as NotificationsService),
+    service: new AdminService(prisma as unknown as PrismaService, rooms as unknown as RoomService, notifications as unknown as NotificationsService, null),
     prisma,
     rooms,
     notifications,

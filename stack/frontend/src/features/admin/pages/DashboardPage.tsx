@@ -26,12 +26,17 @@ export default function DashboardPage() {
         <p className="text-sub">{t('common:loading')}</p>
       ) : (
         <>
-          <dl className="grid grid-cols-2 gap-x-8 gap-y-6 md:grid-cols-5">
+          <dl className="grid grid-cols-2 gap-x-8 gap-y-6 md:grid-cols-3 xl:grid-cols-6">
             <Stat label={t('admin:dashboard.stats.users')} value={n(query.data.users.total)} sub={t('admin:dashboard.stats.usersSub', { n: n(query.data.users.banned) })} />
             <Stat label={t('admin:dashboard.stats.newUsers')} value={n(query.data.users.new7d)} sub={t('admin:dashboard.stats.newUsersSub')} />
             <Stat label={t('admin:dashboard.stats.resultsToday')} value={n(query.data.results.today)} sub={t('admin:dashboard.stats.resultsSub', { n: n(query.data.results.total) })} />
             <Stat label={t('admin:dashboard.stats.openReports')} value={n(query.data.reports.open)} />
             <Stat label={t('admin:dashboard.stats.liveRaces')} value={n(query.data.races.rooms)} sub={t('admin:dashboard.stats.playersSub', { count: query.data.races.players })} />
+            <Stat
+              label={t('admin:dashboard.stats.sharedState')}
+              value={t(`admin:dashboard.stats.sharedStateValue.${query.data.sharedState.mode}`)}
+              sub={t(`admin:dashboard.stats.redisSub.${query.data.sharedState.redis}`)}
+            />
           </dl>
 
           <div className="grid gap-6 md:grid-cols-2">

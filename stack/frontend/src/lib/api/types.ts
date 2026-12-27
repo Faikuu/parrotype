@@ -204,6 +204,7 @@ export type AdminStats = {
   results: { total: number; today: number; last7d: number };
   reports: { open: number };
   races: { rooms: number; players: number };
+  sharedState: { mode: 'redis' | 'memory'; redis: 'off' | 'ok' | 'down' };
   signupsByDay: DayCount[];
   resultsByDay: DayCount[];
 };

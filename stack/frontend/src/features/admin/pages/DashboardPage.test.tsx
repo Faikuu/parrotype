@@ -13,6 +13,7 @@ const STATS = {
   results: { total: 98765, today: 42, last7d: 600 },
   reports: { open: 5 },
   races: { rooms: 2, players: 7 },
+  sharedState: { mode: 'redis' as const, redis: 'down' as const },
   signupsByDay: [{ date: '2026-11-08', count: 4 }],
   resultsByDay: [{ date: '2026-11-08', count: 40 }],
 };
@@ -38,6 +39,9 @@ describe('Admin dashboard', () => {
     expect(screen.getByText('2')).toBeInTheDocument();
     expect(screen.getByText('3 suspended')).toBeInTheDocument();
     expect(screen.getByText('7 players')).toBeInTheDocument();
+    expect(screen.getByText('Shared state')).toBeInTheDocument();
+    expect(screen.getByText('Redis')).toBeInTheDocument();
+    expect(screen.getByText('Redis not answering')).toBeInTheDocument();
     expect(screen.getByRole('img', { name: 'Signups per day' })).toBeInTheDocument();
     expect(screen.getByRole('img', { name: 'Results per day' })).toBeInTheDocument();
   });
