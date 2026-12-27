@@ -9,7 +9,8 @@
     "dev": "concurrently -n api,web -c yellow,green \"npm --workspace stack/backend run start:dev\" \"npm --workspace stack/frontend run dev\"",
     "build": "npm --workspace stack/engine run build && npm --workspace stack/backend run build && npm --workspace stack/frontend run build",
     "test": "npm --workspace stack/engine test && npm --workspace stack/backend test && npm --workspace stack/frontend test",
-    "lint": "npm --workspace stack/engine run lint && npm --workspace stack/backend run lint && npm --workspace stack/frontend run lint"
+    "lint": "npm --workspace stack/engine run lint && npm --workspace stack/backend run lint && npm --workspace stack/frontend run lint",
+    "release:check": "node scripts/release-check.mjs"
   },
   "devDependencies": {
     "concurrently": "^8.2.2"
